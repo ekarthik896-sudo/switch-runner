@@ -7,11 +7,37 @@
   const H = canvas.height;
   const groundY = 448;
   const worldWidth = 1800;
+  const phases = [
+    {
+      name: "The Garden Gate",
+      hint: "Pass the leaf switch, then turn back through the gate.",
+      startX: 432,
+      switchX: 742,
+      exitX: 150
+    },
+    {
+      name: "The New Bridge",
+      hint: "Follow the low path, cross the switch, climb the ramp, then run left over the bridge.",
+      startX: 170,
+      switchX: 720,
+      exitX: 330,
+      bridgeStart: 300,
+      bridgeGapStart: 455,
+      bridgeGapEnd: 565,
+      bridgeEnd: 760,
+      deckStart: 760,
+      rampStart: 850,
+      rampEnd: 1050,
+      platformEnd: 1150,
+      bridgeY: 322
+    }
+  ];
   const gate = { x: 328, width: 76, top: 333 };
-  const switchX = 742;
-  const exitX = 150;
   const keys = new Set();
   const player = { x: 432, y: groundY - 44, width: 30, height: 44, vy: 0, speed: 310, grounded: true };
+  const phasePill = document.querySelector(".phase-pill");
+  const hint = document.querySelector(".hint");
+  let phaseIndex = 0;
   let cameraX = 0;
   let switchActive = false;
   let complete = false;
@@ -20,8 +46,18 @@
   let elapsed = 0;
   let toastUntil = 0;
 
+  function currentPhase() {
+    return phases[phaseIndex];
+  }
+
+  function updatePhaseUi() {
+    phasePill.textContent = `PHASE ${phaseIndex + 1} · ${currentPhase().name.toUpperCase()}`;
+    hint.textContent = currentPhase().hint;
+    document.title = `Switch Runner — ${currentPhase().name}`;
+  }
+
   function restart() {
-    player.x = 432;
+    player.x = currentPhase().startX;
     player.y = groundY - player.height;
     player.vy = 0;
     player.grounded = true;
@@ -33,10 +69,18 @@
     toastUntil = 0;
   }
 
+  function advancePhase() {
+    if (phaseIndex >= phases.length - 1) return;
+    phaseIndex += 1;
+    updatePhaseUi();
+    restart();
+  }
+
   function onKeyDown(event) {
     const key = event.key.toLowerCase();
-    if (["arrowleft", "arrowright", "arrowup", " "].includes(key)) event.preventDefault();
+    if (["arrowleft", "arrowright", "arrowup", " ", "enter"].includes(key)) event.preventDefault();
     if (key === "r") restart();
+    if (key === "enter" && complete) advancePhase();
     if ((key === " " || key === "arrowup") && !event.repeat) jumpQueued = true;
     keys.add(key);
   }
@@ -49,7 +93,10 @@
     elapsed += dt;
     if (complete) return;
 
+    const phase = currentPhase();
     const oldCenter = player.x + player.width / 2;
+    const oldFootY = player.y + player.height;
+    const wasGrounded = player.grounded;
     const moveLeft = keys.has("a") || keys.has("arrowleft");
     const moveRight = keys.has("d") || keys.has("arrowright");
     let direction = (moveRight ? 1 : 0) - (moveLeft ? 1 : 0);
@@ -59,7 +106,7 @@
     player.x += direction * player.speed * dt;
     player.x = Math.max(0, Math.min(worldWidth - player.width, player.x));
 
-    if (!switchActive) {
+    if (phaseIndex === 0 && !switchActive) {
       const gateLeft = gate.x;
       const gateRight = gate.x + gate.width;
       if (previousX + player.width <= gateLeft && player.x + player.width > gateLeft) {
@@ -70,28 +117,76 @@
     }
 
     const newCenter = player.x + player.width / 2;
-    if (!switchActive && oldCenter < switchX && newCenter >= switchX) {
+    if (!switchActive && oldCenter < phase.switchX && newCenter >= phase.switchX) {
       switchActive = true;
       toastUntil = elapsed + 2.8;
     }
 
+    let jumped = false;
     if (jumpQueued && player.grounded) {
       player.vy = -640;
       player.grounded = false;
+      jumped = true;
     }
     jumpQueued = false;
 
     player.vy += 1650 * dt;
     player.y += player.vy * dt;
-    if (player.y + player.height >= groundY) {
+
+    const footY = player.y + player.height;
+    if (phaseIndex === 1) {
+      const platformY = getBridgeSurfaceY(newCenter);
+      const landedOnPlatform = platformY !== null
+        && player.vy >= 0
+        && oldFootY <= platformY
+        && footY >= platformY;
+      const rampY = getRampSurfaceY(newCenter);
+
+      if (landedOnPlatform || (platformY !== null && oldFootY <= platformY + 2 && footY >= platformY)) {
+        player.y = platformY - player.height;
+        player.vy = 0;
+        player.grounded = true;
+      } else if (rampY !== null && wasGrounded && !jumped && player.y + player.height >= rampY) {
+        player.y = rampY - player.height;
+        player.vy = 0;
+        player.grounded = true;
+      } else if (player.y + player.height >= groundY) {
+        player.y = groundY - player.height;
+        player.vy = 0;
+        player.grounded = true;
+      } else {
+        player.grounded = false;
+      }
+    } else if (player.y + player.height >= groundY) {
       player.y = groundY - player.height;
       player.vy = 0;
       player.grounded = true;
+    } else {
+      player.grounded = false;
     }
 
     const targetCamera = Math.max(0, Math.min(worldWidth - W, player.x - W * .45));
     cameraX += (targetCamera - cameraX) * Math.min(1, dt * 7);
-    if (switchActive && player.x + player.width / 2 <= exitX + 38) complete = true;
+    const reachedFlag = newCenter <= phase.exitX + 38;
+    const onBridge = phaseIndex === 0 || player.y + player.height <= phase.bridgeY + 2;
+    if (switchActive && reachedFlag && onBridge) complete = true;
+  }
+
+  function getRampSurfaceY(x) {
+    if (phaseIndex !== 1) return null;
+    const phase = currentPhase();
+    if (x < phase.rampStart || x > phase.rampEnd) return null;
+    const progress = (x - phase.rampStart) / (phase.rampEnd - phase.rampStart);
+    return groundY + (phase.bridgeY - groundY) * progress;
+  }
+
+  function getBridgeSurfaceY(x) {
+    if (phaseIndex !== 1) return null;
+    const phase = currentPhase();
+    if (x >= phase.deckStart && x <= phase.platformEnd) return phase.bridgeY;
+    if (x < phase.bridgeStart || x > phase.bridgeEnd) return null;
+    if (switchActive || x < phase.bridgeGapStart || x > phase.bridgeGapEnd) return phase.bridgeY;
+    return null;
   }
 
   function roundedRect(x, y, width, height, radius, fill, stroke) {
@@ -140,6 +235,20 @@
     ctx.lineTo(size * .35, -size * .48);
     ctx.stroke();
     ctx.restore();
+  }
+
+  function drawBridgeIcon(cx, cy, size, color) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = Math.max(2, size * .22);
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(cx - size, cy + size * .55);
+    ctx.lineTo(cx + size, cy + size * .55);
+    ctx.moveTo(cx - size * .7, cy + size * .4);
+    ctx.lineTo(cx - size * .7, cy - size * .1);
+    ctx.quadraticCurveTo(cx, cy - size * 1.1, cx + size * .7, cy - size * .1);
+    ctx.lineTo(cx + size * .7, cy + size * .4);
+    ctx.stroke();
   }
 
   function drawBackground() {
@@ -196,7 +305,7 @@
     }
 
     for (let x = 30; x < worldWidth; x += 104) {
-      if (Math.abs(x - gate.x) < 70 || Math.abs(x - switchX) < 42) continue;
+      if ((phaseIndex === 0 && Math.abs(x - gate.x) < 70) || Math.abs(x - currentPhase().switchX) < 42) continue;
       const colors = ["#fff4d6", "#f7b9ba", "#f8db83"];
       const color = colors[Math.floor(x / 104) % colors.length];
       ctx.fillStyle = "#43885d";
@@ -215,31 +324,102 @@
     }
   }
 
+  function drawBridgeCourse() {
+    if (phaseIndex !== 1) return;
+    const phase = currentPhase();
+    const y = phase.bridgeY;
+    const drawSection = (start, end) => {
+      ctx.fillStyle = "#795b3e";
+      ctx.fillRect(start, y, end - start, 14);
+      ctx.fillStyle = "#c89860";
+      ctx.fillRect(start, y, end - start, 8);
+      ctx.fillStyle = "#e3b777";
+      for (let x = start + 18; x < end; x += 34) {
+        ctx.fillRect(x, y + 1, 3, 6);
+      }
+      ctx.fillStyle = "#398f88";
+      ctx.fillRect(start, y + 11, end - start, 3);
+    };
+
+    drawSection(phase.deckStart, phase.platformEnd);
+    if (switchActive) {
+      drawSection(phase.bridgeStart, phase.bridgeEnd);
+      drawBridgeIcon(phase.bridgeStart + 24, y - 10, 9, "#55b8a9");
+      drawBridgeIcon(phase.bridgeEnd - 24, y - 10, 9, "#55b8a9");
+      ctx.fillStyle = "#74c7ae";
+      for (let i = 0; i < 5; i++) {
+        const x = phase.bridgeStart + 62 + i * 51;
+        ctx.globalAlpha = .45 + Math.sin(elapsed * 4 + i) * .3;
+        ctx.fillRect(x, y - 8 - (i % 2) * 5, 3, 3);
+      }
+      ctx.globalAlpha = 1;
+    } else {
+      drawSection(phase.bridgeStart, phase.bridgeGapStart);
+      drawSection(phase.bridgeGapEnd, phase.bridgeEnd);
+      ctx.strokeStyle = "#98704c";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(phase.bridgeGapStart + 9, y + 7);
+      ctx.lineTo(phase.bridgeGapStart + 27, y + 20);
+      ctx.moveTo(phase.bridgeGapEnd - 10, y + 7);
+      ctx.lineTo(phase.bridgeGapEnd - 31, y + 25);
+      ctx.stroke();
+      drawBridgeIcon(phase.bridgeStart + 24, y - 10, 9, "#55b8a9");
+      drawBridgeIcon(phase.bridgeEnd - 24, y - 10, 9, "#55b8a9");
+    }
+
+    ctx.fillStyle = "#70b95f";
+    ctx.beginPath();
+    ctx.moveTo(phase.rampStart, groundY);
+    ctx.lineTo(phase.rampEnd, y);
+    ctx.lineTo(phase.rampEnd, groundY);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#a9df75";
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(phase.rampStart, groundY - 2);
+    ctx.lineTo(phase.rampEnd, y - 2);
+    ctx.stroke();
+
+    ctx.fillStyle = "#d2e991";
+    for (let i = 0; i < 7; i++) {
+      const progress = (i + 1) / 8;
+      const x = phase.rampStart + (phase.rampEnd - phase.rampStart) * progress;
+      const grassY = groundY + (y - groundY) * progress;
+      ctx.fillRect(x, grassY - 9, 8, 3);
+      ctx.fillRect(x + 12, grassY - 4, 5, 2);
+    }
+  }
+
   function drawExitFlag() {
-    const x = exitX;
+    const phase = currentPhase();
+    const x = phase.exitX;
+    const baseY = phaseIndex === 1 ? phase.bridgeY : groundY;
     ctx.fillStyle = "#745d47";
-    ctx.fillRect(x, groundY - 68, 5, 68);
+    ctx.fillRect(x, baseY - 68, 5, 68);
     ctx.fillStyle = "#faf5df";
-    ctx.fillRect(x - 5, groundY - 72, 15, 7);
+    ctx.fillRect(x - 5, baseY - 72, 15, 7);
     ctx.fillStyle = "#ef7168";
     ctx.beginPath();
-    ctx.moveTo(x + 5, groundY - 67);
-    ctx.lineTo(x + 47, groundY - 55);
-    ctx.lineTo(x + 5, groundY - 42);
+    ctx.moveTo(x + 5, baseY - 67);
+    ctx.lineTo(x + 47, baseY - 55);
+    ctx.lineTo(x + 5, baseY - 42);
     ctx.closePath();
     ctx.fill();
     ctx.fillStyle = "#fff4d8";
     ctx.beginPath();
-    ctx.arc(x + 20, groundY - 55, 3, 0, Math.PI * 2);
+    ctx.arc(x + 20, baseY - 55, 3, 0, Math.PI * 2);
     ctx.fill();
-    roundedRect(x - 31, groundY - 110, 82, 25, 8, "#fffdf1", "#d9d4b5");
+    roundedRect(x - 31, baseY - 110, 82, 25, 8, "#fffdf1", "#d9d4b5");
     ctx.fillStyle = "#62775c";
     ctx.font = "700 12px Trebuchet MS, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("EXIT", x + 10, groundY - 93);
+    ctx.fillText("EXIT", x + 10, baseY - 93);
   }
 
   function drawGate() {
+    if (phaseIndex !== 0) return;
     const x = gate.x;
     ctx.fillStyle = "#765f4a";
     ctx.fillRect(x - 7, gate.top - 8, gate.width + 14, 12);
@@ -295,21 +475,25 @@
   }
 
   function drawSwitch() {
-    const x = switchX;
+    const x = currentPhase().switchX;
     const bob = Math.sin(elapsed * 3) * 2;
-    ctx.fillStyle = "#537f55";
+    const bridgeSwitch = phaseIndex === 1;
+    const switchColor = bridgeSwitch ? "#398f88" : "#537f55";
+    const switchGlow = bridgeSwitch ? "#dff9ee" : "#f5ffdc";
+    ctx.fillStyle = switchColor;
     ctx.fillRect(x - 23, groundY - 7, 46, 7);
-    roundedRect(x - 19, groundY - 20 + bob, 38, 15, 7, switchActive ? "#7ebc67" : "#b5d77b", "#4c9256");
-    ctx.fillStyle = "#4d9657";
+    roundedRect(x - 19, groundY - 20 + bob, 38, 15, 7, switchActive ? "#82c9a9" : (bridgeSwitch ? "#8fd1c0" : "#b5d77b"), switchColor);
+    ctx.fillStyle = switchColor;
     ctx.beginPath();
     ctx.arc(x, groundY - 13 + bob, 8, 0, Math.PI * 2);
     ctx.fill();
-    drawLeaf(x, groundY - 13 + bob, 7, "#f5ffdc");
-    roundedRect(x - 32, groundY - 62 + bob, 64, 24, 8, "#f5ffeb", "#b8d7a0");
-    ctx.fillStyle = "#47794d";
+    if (bridgeSwitch) drawBridgeIcon(x, groundY - 13 + bob, 6, switchGlow);
+    else drawLeaf(x, groundY - 13 + bob, 7, switchGlow);
+    roundedRect(x - 38, groundY - 62 + bob, 76, 24, 8, "#f5ffeb", bridgeSwitch ? "#9dcfc0" : "#b8d7a0");
+    ctx.fillStyle = bridgeSwitch ? "#397f79" : "#47794d";
     ctx.font = "800 11px Trebuchet MS, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(switchActive ? "ON" : "LEAF", x, groundY - 46 + bob);
+    ctx.fillText(switchActive ? "ON" : (bridgeSwitch ? "BRIDGE" : "LEAF"), x, groundY - 46 + bob);
     if (!switchActive) {
       ctx.fillStyle = "#ffffffa6";
       ctx.beginPath();
@@ -375,8 +559,12 @@
   }
 
   function drawOffscreenPreview() {
-    const screenGateX = gate.x - cameraX;
-    const offscreen = screenGateX + gate.width < 0 || screenGateX > W;
+    const phase = currentPhase();
+    const landmark = phaseIndex === 0
+      ? { x: gate.x, width: gate.width }
+      : { x: phase.bridgeStart, width: phase.bridgeEnd - phase.bridgeStart };
+    const screenX = landmark.x - cameraX;
+    const offscreen = screenX < 0 || screenX + landmark.width > W;
     if (!switchActive || !offscreen) return;
     roundedRect(W - 235, 22, 211, 60, 13, "#fffdf0ed", "#d9e7c9");
     ctx.fillStyle = "#63765b";
@@ -384,25 +572,33 @@
     ctx.textAlign = "left";
     ctx.fillText("BEHIND YOU", W - 219, 41);
     ctx.font = "800 12px Trebuchet MS, sans-serif";
-    ctx.fillStyle = "#4c8b55";
-    ctx.fillText("GARDEN GATE OPEN", W - 219, 62);
+    ctx.fillStyle = phaseIndex === 1 ? "#397f79" : "#4c8b55";
+    ctx.fillText(phaseIndex === 1 ? "NEW BRIDGE BUILT" : "GARDEN GATE OPEN", W - 219, 62);
 
     const px = W - 61;
     const py = 37;
-    ctx.strokeStyle = "#6a9967";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(px - 15, py + 22);
-    ctx.lineTo(px - 15, py - 4);
-    ctx.quadraticCurveTo(px, py - 19, px + 15, py - 4);
-    ctx.lineTo(px + 15, py + 22);
-    ctx.stroke();
-    drawLeaf(px - 9, py - 1, 4, "#6eb764");
-    drawLeaf(px + 9, py - 1, 4, "#6eb764");
-    ctx.fillStyle = "#75b968";
-    ctx.beginPath();
-    ctx.arc(px, py + 10, 2, 0, Math.PI * 2);
-    ctx.fill();
+    if (phaseIndex === 1) {
+      ctx.fillStyle = "#795b3e";
+      ctx.fillRect(px - 18, py + 8, 36, 5);
+      ctx.fillStyle = "#c89860";
+      ctx.fillRect(px - 18, py + 4, 36, 4);
+      drawBridgeIcon(px, py - 2, 11, "#398f88");
+    } else {
+      ctx.strokeStyle = "#6a9967";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(px - 15, py + 22);
+      ctx.lineTo(px - 15, py - 4);
+      ctx.quadraticCurveTo(px, py - 19, px + 15, py - 4);
+      ctx.lineTo(px + 15, py + 22);
+      ctx.stroke();
+      drawLeaf(px - 9, py - 1, 4, "#6eb764");
+      drawLeaf(px + 9, py - 1, 4, "#6eb764");
+      ctx.fillStyle = "#75b968";
+      ctx.beginPath();
+      ctx.arc(px, py + 10, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   function drawToast() {
@@ -410,19 +606,20 @@
     const alpha = Math.min(1, (toastUntil - elapsed) * 2);
     ctx.save();
     ctx.globalAlpha = alpha;
-    roundedRect(24, 22, 255, 66, 14, "#fffdf1ed", "#d9e7c9");
-    ctx.fillStyle = "#4d8554";
+    roundedRect(24, 22, 290, 66, 14, "#fffdf1ed", "#d9e7c9");
+    ctx.fillStyle = phaseIndex === 1 ? "#398f88" : "#4d8554";
     ctx.beginPath();
     ctx.arc(52, 55, 16, 0, Math.PI * 2);
     ctx.fill();
-    drawLeaf(52, 55, 10, "#f5ffdc");
+    if (phaseIndex === 1) drawBridgeIcon(52, 55, 10, "#dff9ee");
+    else drawLeaf(52, 55, 10, "#f5ffdc");
     ctx.fillStyle = "#344d3a";
     ctx.textAlign = "left";
     ctx.font = "800 15px Trebuchet MS, sans-serif";
-    ctx.fillText("Gate opened behind you!", 78, 51);
+    ctx.fillText(phaseIndex === 1 ? "Bridge restored behind you!" : "Gate opened behind you!", 78, 51);
     ctx.fillStyle = "#75836e";
     ctx.font = "12px Trebuchet MS, sans-serif";
-    ctx.fillText("Turn around and head for the flag.", 78, 70);
+    ctx.fillText(phaseIndex === 1 ? "Climb the ramp, then cross back." : "Turn around and head for the flag.", 78, 70);
     ctx.restore();
   }
 
@@ -445,10 +642,13 @@
     ctx.textAlign = "center";
     ctx.fillStyle = "#2c4b38";
     ctx.font = "800 24px Trebuchet MS, sans-serif";
-    ctx.fillText("Garden Gate cleared!", W / 2, H / 2 + 5);
+    ctx.fillText(`${currentPhase().name} cleared!`, W / 2, H / 2 + 5);
     ctx.fillStyle = "#718071";
     ctx.font = "14px Trebuchet MS, sans-serif";
-    ctx.fillText("Phase 1 complete · Press R to play again", W / 2, H / 2 + 35);
+    const completionHint = phaseIndex < phases.length - 1
+      ? `Press ENTER for ${phases[phaseIndex + 1].name} · R to replay`
+      : `Phase ${phaseIndex + 1} complete · Press R to play again`;
+    ctx.fillText(completionHint, W / 2, H / 2 + 35);
   }
 
   function render() {
@@ -456,6 +656,7 @@
     ctx.save();
     ctx.translate(-cameraX, 0);
     drawGround();
+    drawBridgeCourse();
     drawExitFlag();
     drawGate();
     drawSwitch();
@@ -474,5 +675,6 @@
     requestAnimationFrame(frame);
   }
 
+  updatePhaseUi();
   requestAnimationFrame(frame);
 })();
