@@ -3,33 +3,2850 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Switch Runner — The Garden Gate</title>
-  <link rel="stylesheet" href="style.css">
+  <title>Switch Runner — Level 1 · The Garden Gate</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+      --bg-outer: #e4f0d8;
+      --shell-bg: #f8fbf2;
+      --shell-border: #c6d9bb;
+      --ink: #22382f;
+      --muted: #62786c;
+      --accent: #3d875c;
+      --accent-dark: #286240;
+      --pill-bg: #eef5e7;
+      --pill-border: #d4e3cb;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 50% 0%, #fbffef 0%, transparent 64%),
+        linear-gradient(160deg, #eef6df, #d7e7cb);
+      transition: background 0.6s ease;
+    }
+
+    body[data-theme="mill"] {
+      background:
+        radial-gradient(ellipse at 50% 0%, #fff6e5 0%, transparent 64%),
+        linear-gradient(160deg, #f3e4cd, #dfcab0);
+    }
+
+    body[data-theme="caves"] {
+      background:
+        radial-gradient(ellipse at 50% 0%, #2a2550 0%, transparent 64%),
+        linear-gradient(160deg, #1a1834, #28244b);
+    }
+
+    body[data-theme="sky"] {
+      background:
+        radial-gradient(ellipse at 50% 0%, #ffffff 0%, transparent 64%),
+        linear-gradient(160deg, #cfeafd, #b7def9);
+    }
+
+    body[data-theme="citadel"] {
+      background:
+        radial-gradient(ellipse at 50% 0%, #ffe6c4 0%, transparent 64%),
+        linear-gradient(160deg, #f4c69f, #d79c8e);
+    }
+
+    .game-shell {
+      width: min(100%, 1040px);
+      overflow: hidden;
+      border: 1px solid var(--shell-border);
+      border-radius: 22px;
+      background: var(--shell-bg);
+      box-shadow: 0 24px 64px #1f332828, 0 4px 12px #1f332814;
+    }
+
+    .game-header {
+      min-height: 70px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 12px 20px;
+      border-bottom: 1px solid #e1ead9;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border-radius: 13px;
+      color: #fff;
+      background: var(--accent);
+      box-shadow: inset 0 -3px 0 var(--accent-dark);
+      font-size: 21px;
+      font-weight: 900;
+      user-select: none;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 19px;
+      letter-spacing: -0.3px;
+      line-height: 1.15;
+    }
+
+    .subtitle {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 1.3px;
+      text-transform: uppercase;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .phase-pill {
+      padding: 8px 14px;
+      border: 1px solid var(--pill-border);
+      border-radius: 999px;
+      color: #3e5e4b;
+      background: var(--pill-bg);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.45px;
+      white-space: nowrap;
+    }
+
+    .hdr-btn {
+      padding: 7px 11px;
+      border: 1px solid #d4dfd0;
+      border-radius: 10px;
+      background: #fff;
+      color: #3f5749;
+      font: 700 12px inherit;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .hdr-btn:hover { background: #f1f7ec; }
+    .hdr-btn:active { transform: translateY(1px); }
+
+    .canvas-wrap {
+      position: relative;
+      background: #1a2824;
+      line-height: 0;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 9;
+      outline: none;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(16, 28, 25, 0.62);
+      backdrop-filter: blur(4px);
+      line-height: 1.4;
+      z-index: 5;
+    }
+
+    .overlay.open { display: flex; }
+
+    .modal-card {
+      width: min(100%, 720px);
+      max-height: 92%;
+      overflow-y: auto;
+      padding: 22px 24px;
+      border-radius: 20px;
+      background: #fffdf4;
+      border: 1px solid #dce6d2;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.35);
+      color: #243b30;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .modal-head h2 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    .levels-grid {
+      display: grid;
+      gap: 10px;
+    }
+
+    .level-row {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #f4f8ee;
+      border: 1px solid #e0ead6;
+    }
+
+    .level-row-title {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #547261;
+      margin-bottom: 8px;
+    }
+
+    .phase-btn-row {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .phase-pick-btn {
+      padding: 7px 6px;
+      border-radius: 9px;
+      border: 1px solid #cfdcca;
+      background: #fff;
+      color: #2c4638;
+      font: 700 11px inherit;
+      cursor: pointer;
+      text-align: left;
+      line-height: 1.25;
+      transition: background 0.12s, border-color 0.12s;
+    }
+
+    .phase-pick-btn:hover {
+      background: #e9f5e3;
+      border-color: #7ab784;
+    }
+
+    .phase-pick-btn.current {
+      background: #3d875c;
+      border-color: #2b6945;
+      color: #fff;
+    }
+
+    .victory-card {
+      width: min(100%, 480px);
+      text-align: center;
+      padding: 28px 26px;
+    }
+
+    .victory-badge {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(145deg, #fde047, #d97706);
+      color: #fff;
+      font-size: 32px;
+      box-shadow: 0 8px 22px rgba(217, 119, 6, 0.38);
+    }
+
+    .victory-card h2 {
+      margin: 0 0 6px;
+      font-size: 26px;
+      color: #243b30;
+    }
+
+    .victory-sub {
+      margin: 0 0 18px;
+      color: #5d7467;
+      font-size: 14px;
+    }
+
+    .victory-stats {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .stat-box {
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: #f2f7ec;
+      border: 1px solid #dbe6d0;
+    }
+
+    .stat-val {
+      font-size: 20px;
+      font-weight: 800;
+      color: #2c5b41;
+    }
+
+    .stat-lbl {
+      font-size: 11px;
+      font-weight: 700;
+      color: #6b8073;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+    }
+
+    .play-again-btn {
+      padding: 12px 28px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #4ba36c, #377e52);
+      color: #fff;
+      font: 800 15px inherit;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #26593a, 0 10px 20px rgba(38, 89, 58, 0.25);
+      transition: transform 0.1s ease;
+    }
+
+    .play-again-btn:hover { filter: brightness(1.05); }
+    .play-again-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #26593a; }
+
+    .game-footer {
+      min-height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 11px 20px;
+      color: var(--muted);
+      font-size: 13px;
+      flex-wrap: wrap;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      align-items: center;
+    }
+
+    .control {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    kbd {
+      min-width: 24px;
+      padding: 3px 6px;
+      border: 1px solid #d5e0d0;
+      border-bottom-width: 2px;
+      border-radius: 6px;
+      color: #425d4c;
+      background: #fff;
+      font: 700 11px "Segoe UI", sans-serif;
+      text-align: center;
+    }
+
+    .hint {
+      margin: 0;
+      font-size: 12.5px;
+      font-weight: 600;
+      text-align: right;
+      color: #466153;
+    }
+
+    @media (max-width: 720px) {
+      body { padding: 8px; }
+      .game-shell { border-radius: 14px; }
+      .game-header { padding: 10px 14px; }
+      .phase-btn-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .game-footer { flex-direction: column; align-items: flex-start; padding: 10px 14px; }
+      .hint { text-align: left; }
+    }
+  </style>
 </head>
-<body>
+<body data-theme="meadow">
   <main class="game-shell">
     <header class="game-header">
       <div class="brand">
-        <div class="brand-mark" aria-hidden="true">↗</div>
+        <div class="brand-mark" aria-hidden="true">⇄</div>
         <div>
           <h1>Switch Runner</h1>
-          <p class="subtitle">Level 1 · Meadow Path</p>
+          <p class="subtitle" id="level-label">Level 1 · Meadow Path</p>
         </div>
       </div>
-      <div class="phase-pill">PHASE 1 · THE GARDEN GATE</div>
+      <div class="header-right">
+        <div class="phase-pill" id="phase-pill">PHASE 1 / 25 · THE GARDEN GATE</div>
+        <button class="hdr-btn" id="btn-phases" type="button" title="Browse all 25 phases">Phases</button>
+        <button class="hdr-btn" id="btn-restart" type="button" title="Restart current phase (R)">Restart</button>
+        <button class="hdr-btn" id="btn-sound" type="button" title="Toggle sound">Sound: On</button>
+      </div>
     </header>
+
     <div class="canvas-wrap">
-      <canvas id="game" width="960" height="540" aria-label="Switch Runner platform game. Run right past the green leaf switch, then turn around and enter the opened garden gate."></canvas>
+      <canvas id="game" width="960" height="540" tabindex="0" aria-label="Switch Runner 2D platformer"></canvas>
+
+      <div class="overlay" id="phases-overlay" role="dialog" aria-modal="true" aria-label="Select Phase">
+        <div class="modal-card">
+          <div class="modal-head">
+            <h2>All 5 Levels · 25 Phases</h2>
+            <button class="hdr-btn" id="btn-close-phases" type="button">Close</button>
+          </div>
+          <div class="levels-grid" id="levels-grid"></div>
+        </div>
+      </div>
+
+      <div class="overlay" id="victory-overlay" role="dialog" aria-modal="true" aria-label="Campaign Victory">
+        <div class="modal-card victory-card">
+          <div class="victory-badge" aria-hidden="true">🔔</div>
+          <h2>Campaign Complete!</h2>
+          <p class="victory-sub">You rang the Golden Bell atop the Sunset Citadel and cleared all 25 phases.</p>
+          <div class="victory-stats">
+            <div class="stat-box">
+              <div class="stat-val">25 / 25</div>
+              <div class="stat-lbl">Phases</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-val" id="stat-time">0:00</div>
+              <div class="stat-lbl">Time</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-val" id="stat-retries">0</div>
+              <div class="stat-lbl">Retries</div>
+            </div>
+          </div>
+          <button class="play-again-btn" id="btn-play-again" type="button">Play Again</button>
+        </div>
+      </div>
     </div>
+
     <footer class="game-footer">
       <div class="controls" aria-label="Game controls">
-        <span class="control"><kbd>A</kbd><kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd> run</span>
-        <span class="control"><kbd>SPACE</kbd> / <kbd>↑</kbd> jump</span>
-        <span class="control"><kbd>R</kbd> restart</span>
+        <span class="control"><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> Run</span>
+        <span class="control"><kbd>Space</kbd> / <kbd>↑</kbd> Jump</span>
+        <span class="control"><kbd>R</kbd> Restart Phase</span>
       </div>
-      <p class="hint">Pass the leaf switch, then turn back through the gate.</p>
+      <p class="hint" id="hint-text">Pass the leaf switch, then turn back through the gate.</p>
     </footer>
   </main>
-  <script src="game.js" defer></script>
+
+  <script>
+  (() => {
+    "use strict";
+
+    // =========================================================================
+    // CONSTANTS & PHYSICS
+    // =========================================================================
+    const W = 960;
+    const H = 540;
+    const GY = 448;
+    const PLAYER_W = 28;
+    const PLAYER_H = 42;
+    const MOVE_SPEED = 300;
+    const GRAVITY = 1550;
+    const JUMP_VY = -620; // maxJumpH = 620^2 / (2*1550) = 124px, maxFlatGap = 240px
+    const COYOTE_TIME = 0.11;
+    const JUMP_BUFFER = 0.11;
+
+    // =========================================================================
+    // SWITCH THEMES (Color + Symbol pairing)
+    // =========================================================================
+    const SWITCH_THEMES = {
+      leaf:       { color: "#3b9b56", fill: "#b6eb98", dark: "#246636", glow: "#f4ffdc", label: "LEAF" },
+      bridge:     { color: "#2d8e87", fill: "#93e5d4", dark: "#1b5c57", glow: "#e3fff8", label: "BRIDGE" },
+      steps:      { color: "#7660a6", fill: "#cbbcf0", dark: "#4b3b70", glow: "#f5efff", label: "STEPS" },
+      acorn:      { color: "#a86432", fill: "#f2c179", dark: "#6b3c1b", glow: "#fff2d4", label: "ACORN" },
+      gear:       { color: "#c28424", fill: "#f7d47c", dark: "#7d5211", glow: "#fff7db", label: "GEAR" },
+      wheel:      { color: "#3b76a8", fill: "#9bc9ed", dark: "#224a6e", glow: "#e8f5ff", label: "WHEEL" },
+      cart:       { color: "#c75d32", fill: "#f7b286", dark: "#7d3518", glow: "#fff0e3", label: "CART" },
+      bell:       { color: "#b58617", fill: "#fae184", dark: "#6e4f09", glow: "#fffbe0", label: "BELL" },
+      crystal:    { color: "#1d9cb0", fill: "#8ef0f7", dark: "#115e6b", glow: "#e6feff", label: "CRYSTAL" },
+      arch:       { color: "#804ee0", fill: "#ceb8ff", dark: "#4c2894", glow: "#f4eeff", label: "ARCH" },
+      glow:       { color: "#c9448b", fill: "#f7a4cf", dark: "#7a2151", glow: "#ffe8f4", label: "GLOW" },
+      prism:      { color: "#22a375", fill: "#8cf2c8", dark: "#126346", glow: "#e6fff4", label: "PRISM" },
+      cloud:      { color: "#348ad6", fill: "#b3e0ff", dark: "#1c568c", glow: "#eff9ff", label: "CLOUD" },
+      diamond:    { color: "#1599a8", fill: "#87eaf2", dark: "#0b5b66", glow: "#e6fcff", label: "KITE" },
+      feather:    { color: "#6863d6", fill: "#c2c0ff", dark: "#3b378a", glow: "#f2f1ff", label: "FEATHER" },
+      flower:     { color: "#cf4676", fill: "#ffa8c6", dark: "#802143", glow: "#ffebf2", label: "FLOWER" },
+      shield:     { color: "#b83844", fill: "#f59ca4", dark: "#701b23", glow: "#ffebed", label: "SHIELD" },
+      drawbridge: { color: "#b55e28", fill: "#f2b88a", dark: "#6e3411", glow: "#fff0e3", label: "BRIDGE" },
+      sun:        { color: "#d97706", fill: "#fde047", dark: "#854502", glow: "#fefce8", label: "SUN" },
+      moon:       { color: "#4f5cb5", fill: "#bcc6ff", dark: "#2b3473", glow: "#eef1ff", label: "MOON" }
+    };
+
+    // =========================================================================
+    // LEVELS METADATA
+    // =========================================================================
+    const LEVELS = [
+      { id: 1, name: "Meadow Path",    theme: "meadow",  skyTop: "#9edfd9", skyMid: "#d1efcf", skyBot: "#e9f2c9" },
+      { id: 2, name: "Clockwork Mill", theme: "mill",    skyTop: "#e6cba8", skyMid: "#f5dfbd", skyBot: "#f9ecd2" },
+      { id: 3, name: "Crystal Caves",  theme: "caves",   skyTop: "#15142e", skyMid: "#221f47", skyBot: "#2f2a5c" },
+      { id: 4, name: "Sky Gardens",    theme: "sky",     skyTop: "#73c2fb", skyMid: "#aee0ff", skyBot: "#e3f5ff" },
+      { id: 5, name: "Sunset Citadel", theme: "citadel", skyTop: "#5c3d6e", skyMid: "#c96e68", skyBot: "#f5b873" }
+    ];
+
+    // =========================================================================
+    // 25 PHASES DATA (5 Levels x 5 Phases)
+    // =========================================================================
+    const PHASES = [
+      // -----------------------------------------------------------------------
+      // LEVEL 1 — MEADOW PATH
+      // -----------------------------------------------------------------------
+      {
+        level: 1, num: 1, name: "The Garden Gate",
+        hint: "Run right past the leaf switch, then turn left through the opened gate.",
+        worldWidth: 1050, startX: 370, startY: GY,
+        grounds: [{ x: 0, w: 1050, y: GY }],
+        solids: [
+          { x: 240, y: 120, w: 58, h: 208, style: "hedge" },
+          { x: 245, y: 328, w: 48, h: 120, style: "gate", reqSwitch: "s1", invertSwitch: true, theme: "leaf" }
+        ],
+        platforms: [],
+        ramps: [],
+        movers: [],
+        ladders: [],
+        windZones: [],
+        switches: [
+          { id: "s1", x: 690, y: GY, theme: "leaf", previewText: "GARDEN GATE OPEN", targetArea: { x: 180, y: 290, w: 180, h: 170 } }
+        ],
+        exit: { x: 115, y: GY, kind: "flag" }
+      },
+      {
+        level: 1, num: 2, name: "The New Bridge",
+        hint: "Follow the low path past the switch, climb the grassy ramp, then cross left.",
+        worldWidth: 1320, startX: 130, startY: GY,
+        grounds: [{ x: 0, w: 1320, y: GY }],
+        solids: [],
+        platforms: [
+          { x: 70,  y: 315, w: 240, h: 16, style: "woodDeck" },
+          { x: 310, y: 315, w: 120, h: 16, style: "woodBridge" },
+          { x: 610, y: 315, w: 140, h: 16, style: "woodBridge" },
+          { x: 430, y: 315, w: 180, h: 16, style: "woodBridge", reqSwitch: "s1", theme: "bridge", brokenGap: true },
+          { x: 750, y: 315, w: 170, h: 16, style: "woodDeck" }
+        ],
+        ramps: [
+          { x1: 920, y1: 315, x2: 1170, y2: GY, style: "grassRamp" }
+        ],
+        movers: [],
+        ladders: [],
+        windZones: [],
+        switches: [
+          { id: "s1", x: 800, y: GY, theme: "bridge", previewText: "BRIDGE RESTORED", targetArea: { x: 370, y: 260, w: 300, h: 120 } }
+        ],
+        exit: { x: 140, y: 315, kind: "flag" }
+      },
+      {
+        level: 1, num: 3, name: "Stepping Stones",
+        hint: "Pass all three flat stones to hit the switch, then climb the raised stairs.",
+        worldWidth: 1150, startX: 110, startY: GY,
+        grounds: [{ x: 0, w: 1150, y: GY }],
+        solids: [],
+        platforms: [
+          { x: 60, y: 245, w: 220, h: 18, style: "mossStone" },
+          { x: 300, y: 436, activeY: 294, w: 140, h: 16, style: "stepStone", reqSwitch: "s1", theme: "steps", morph: true },
+          { x: 480, y: 436, activeY: 346, w: 140, h: 16, style: "stepStone", reqSwitch: "s1", theme: "steps", morph: true },
+          { x: 660, y: 436, activeY: 398, w: 140, h: 16, style: "stepStone", reqSwitch: "s1", theme: "steps", morph: true }
+        ],
+        ramps: [],
+        movers: [],
+        ladders: [],
+        windZones: [],
+        switches: [
+          { id: "s1", x: 930, y: GY, theme: "steps", previewText: "STONES RAISED", targetArea: { x: 290, y: 270, w: 520, h: 190 } }
+        ],
+        exit: { x: 130, y: 245, kind: "flag" }
+      },
+      {
+        level: 1, num: 4, name: "The Hollow Tree",
+        hint: "Cross the acorn switch, then return through the opened tree trunk to the flag.",
+        worldWidth: 1080, startX: 540, startY: GY,
+        grounds: [{ x: 0, w: 1080, y: GY }],
+        solids: [
+          { x: 95,  y: 120, w: 45,  h: 328, style: "treeBark" },
+          { x: 140, y: 120, w: 340, h: 218, style: "treeCanopy" },
+          { x: 432, y: 338, w: 38,  h: 110, style: "acornDoor", reqSwitch: "s1", invertSwitch: true, theme: "acorn" }
+        ],
+        platforms: [],
+        ramps: [],
+        movers: [],
+        ladders: [],
+        windZones: [],
+        decor: [{ type: "hollowTree", x: 140, y: 120, w: 340, h: 328 }],
+        switches: [
+          { id: "s1", x: 800, y: GY, theme: "acorn", previewText: "TREE TUNNEL OPEN", targetArea: { x: 350, y: 300, w: 180, h: 160 } }
+        ],
+        exit: { x: 200, y: GY, kind: "flag" }
+      },
+      {
+        level: 1, num: 5, name: "The Meadow Loop",
+        hint: "Open the lower gate with the leaf switch, then hit the acorn switch for the upper path.",
+        worldWidth: 1250, startX: 430, startY: GY,
+        grounds: [{ x: 0, w: 1250, y: GY }],
+        solids: [
+          { x: 306, y: 316, w: 50,  h: 14,  style: "hedge" },
+          { x: 310, y: 330, w: 42,  h: 118, style: "gate", reqSwitch: "s1", invertSwitch: true, theme: "leaf" }
+        ],
+        platforms: [
+          { x: 55,  y: 375, w: 130, h: 16, style: "mossStone" },
+          { x: 140, y: 300, w: 220, h: 16, style: "woodDeck" },
+          { x: 360, y: 300, w: 420, h: 16, style: "acornWalkway", reqSwitch: "s2", theme: "acorn", outlineWhenOff: true },
+          { x: 780, y: 275, w: 95,  h: 16, style: "mossStone" },
+          { x: 875, y: 250, w: 220, h: 24, style: "hilltop" }
+        ],
+        ramps: [],
+        movers: [],
+        ladders: [],
+        windZones: [],
+        switches: [
+          { id: "s1", x: 730, y: GY, theme: "leaf",  previewText: "LOWER GATE OPEN", targetArea: { x: 260, y: 300, w: 140, h: 160 } },
+          { id: "s2", x: 130, y: GY, theme: "acorn", previewText: "WALKWAY UNFOLDED", targetArea: { x: 360, y: 255, w: 420, h: 90 } }
+        ],
+        exit: { x: 990, y: 250, kind: "flag" }
+      },
+
+      // -----------------------------------------------------------------------
+      // LEVEL 2 — CLOCKWORK MILL
+      // -----------------------------------------------------------------------
+      {
+        level: 2, num: 6, name: "The Sleeping Lift",
+        hint: "Pass the resting lift and hit the gear switch, then ride it up to the balcony.",
+        worldWidth: 1100, startX: 110, startY: GY,
+        grounds: [{ x: 0, w: 1100, y: GY }],
+        solids: [],
+        platforms: [
+          { x: 50, y: 260, w: 295, h: 18, style: "millBalcony" }
+        ],
+        ramps: [],
+        movers: [
+          { id: "lift1", kind: "pingpong", x1: 365, y1: 444, x2: 365, y2: 262, w: 110, h: 16, pause: 1.2, travel: 2.3, reqSwitch: "s1", theme: "gear", style: "clockLift" }
+        ],
+        ladders: [],
+        windZones: [],
+        switches: [
+          { id: "s1", x: 780, y: GY, theme: "gear", previewText: "LIFT ACTIVATED", targetArea: { x: 320, y: 240, w: 200, h: 220 } }
+        ],
+        exit: { x: 120, y: 260, kind: "flag" }
+      },
+      {
+        level: 2, num: 7, name: "The Missing Landing",
+        hint: "Jump the gap to hit the switch, then use the raised landing to reach the ladder.",
+        worldWidth: 1180, startX: 110, startY: GY,
+        grounds: [
+          { x: 0, w: 420, y: GY },
+          { x: 525, w: 655, y: GY }
+        ],
+        solids: [],
+        platforms: [
+          { x: 70,  y: 190, w: 430, h: 18, style: "millBalcony" },
+          { x: 420, y: 372, w: 105, h: 16, style: "gearPlatform", reqSwitch: "s1", theme: "gear", outlineWhenOff: true }
+        ],
+        ramps: [],
+        movers: [],
+        ladders: [
+          { x: 452, y: 190, w: 38, h: 125 }
+        ],
+        windZones: [],
+        switches: [
+          { id: "s1", x: 840, y: GY, theme: "gear", previewText: "LANDING RAISED", targetArea: { x: 390, y: 260, w: 170, h: 190 } }
+        ],
+        exit: { x: 140, y: 190, kind: "flag" }
+      },
+      {
+        level: 2, num: 8, name: "The Mill Wheel",
+        hint: "Walk beneath the still wheel, trigger the switch, and ride a paddle up to the ledge.",
+        worldWidth: 1150, startX: 110, startY: GY,
+        grounds: [{ x: 0, w: 1150, y: GY }],
+        solids: [],
+        platforms: [
+          { x: 50, y: 215, w: 270, h: 18, style: "millBalcony" }
+        ],
+        ramps: [],
+        movers: [
+          { id: "wheel1", kind: "wheel", cx: 470, cy: 306, radius: 146, count: 6, speed: 0.55, paddleW: 96, paddleH: 14, reqSwitch: "s1", theme: "wheel" }
+        ],
+        ladders: [],
+        windZones: [],
+        switches: [
+          { id: "s1", x: 830, y: GY, theme: "wheel", previewText: "MILL WHEEL TURNING", targetArea: { x: 310, y: 150, w: 320, h: 300 } }
+        ],
+        exit: { x: 120, y: 215, kind: "flag" }
+      },
+      {
+        level: 2, num: 9, name: "The Cargo Cart",
+        hint: "Pass the parked cart to hit the switch, then board it at the dock to cross the trench.",
+        worldWidth: 1220, startX: 555, startY: GY,
+        grounds: [
+          { x: 0, w: 230, y: GY },
+          { x: 540, w: 680, y: GY }
+        ],
+        solids: [],
+        platforms: [],
+        ramps: [],
+        movers: [
+          { id: "cart1", kind: "pingpong", x1: 605, y1: 444, x2: 225, y2: 444, w: 104, h: 16, pause: 1.4, travel: 2.5, reqSwitch: "s1", theme: "cart", style: "cargoCart" }
+        ],
+        ladders: [],
+        windZones: [],
+        switches: [
+          { id: "s1", x: 920, y: GY, theme: "cart", previewText: "CART SHUTTLING", targetArea: { x: 220, y: 340, w: 460, h: 130 } }
+        ],
+        exit: { x: 100, y: GY, kind: "flag" }
+      },
+      {
+        level: 2, num: 10, name: "The Bell Tower",
+        hint: "Start the lift below, ride up to lower the drawbridge, then cross to ring the mill bell.",
+        worldWidth: 1180, startX: 120, startY: GY,
+        grounds: [{ x: 0, w: 1180, y: GY }],
+        solids: [
+          { x: 324, y: 105, w: 26, h: 155, style: "drawbridgeLeaf", reqSwitch: "s2", invertSwitch: true, theme: "bell" }
+        ],
+        platforms: [
+          { x: 40,  y: 260, w: 135, h: 18, style: "millBalcony" },
+          { x: 175, y: 260, w: 175, h: 16, style: "drawbridgeDeck", reqSwitch: "s2", theme: "bell", outlineWhenOff: true },
+          { x: 350, y: 260, w: 105, h: 18, style: "millBalcony" },
+          { x: 575, y: 260, w: 300, h: 18, style: "millBalcony" }
+        ],
+        ramps: [],
+        movers: [
+          { id: "lift1", kind: "pingpong", x1: 462, y1: 444, x2: 462, y2: 260, w: 106, h: 16, pause: 1.4, travel: 2.2, reqSwitch: "s1", theme: "gear", style: "clockLift" }
+        ],
+        ladders: [],
+        windZones: [],
+        switches: [
+          { id: "s1", x: 700, y: GY,  theme: "gear", previewText: "LIFT ACTIVATED",     targetArea: { x: 420, y: 240, w: 190, h: 220 } },
+          { id: "s2", x: 790, y: 260, theme: "bell", previewText: "DRAWBRIDGE LOWERED", targetArea: { x: 160, y: 160, w: 210, h: 140 } }
+        ],
+        exit: { x: 95, y: 260, kind: "bell" }
+      },
+
+      // -----------------------------------------------------------------------
+      // LEVEL 3 — CRYSTAL CAVES
+      // -----------------------------------------------------------------------
+      {
+        level: 3, num: 11, name: "The Crystal Arch",
+        hint: "Run under the arch to open the upper door, then climb the curved ramp back around.",
+        worldWidth: 1260, startX: 110, startY: GY,
+        grounds: [{ x: 0, w: 1260, y: GY }],
+        solids: [
+          { x: 355, y: 0,   w: 75, h: 135, style: "cavernRock" },
+          { x: 372, y: 135, w: 40, h: 115, style: "crystalDoor", reqSwitch: "s1", invertSwitch: true, theme: "arch" }
+        ],
+        platforms: [
+          { x: 60,  y: 250, w: 312, h: 18, style: "crystalDeck" },
+          { x: 412, y: 250, w: 388, h: 18, style: "crystalDeck" }
+        ],
+        ramps: [
+          { x1: 800, y1: 250, x2: 1100, y2: GY, style: "crystalRamp" }
+        ],
+        movers: [],
+        ladders: [],
+        windZones: [],
+        switches: [
+          { id: "s1", x: 690, y: GY, theme: "arch", previewText: "UPPER DOOR OPEN", targetArea: { x: 320, y: 120, w: 140, h: 150 } }
+        ],
+        exit: { x: 130, y: 250, kind: "flag" }
+      },
+      {
+        level: 3, num: 12, name: "The Echo Bridge",
+        hint: "Cross the crystal switch below, take the rising tunnel, and return over the bridge.",
+        worldWidth: 1320, startX: 110, startY: GY,
+        grounds: [{ x: 0, w: 1320, y: GY }],
+        solids: [],
+        platforms: [
+          { x: 60,  y: 245, w: 280, h: 18, style: "crystalDeck" },
+          { x: 340, y: 245, w: 320, h: 16, style: "crystalBridge", reqSwitch: "s1", theme: "crystal", brokenGap: true },
+          { x: 660, y: 245, w: 220, h: 18, style: "crystalDeck" }
+        ],
+        ramps: [
+          { x1: 880, y1: 245, x2: 1180, y2: GY, style: "crystalTunnelRamp" }
+        ],
+        movers: [],
+        ladders: [],
+        windZones: [],
+        switches: [
+          { id: "s1", x: 780, y: GY, theme: "crystal", previewText: "ECHO BRIDGE REPAIRED", targetArea: { x: 320, y: 200, w: 360, h: 90 } }
+        ],
+        exit: { x: 130, y: 245, kind: "flag" }
+      },
+      {
+        level: 3, num: 13, name: "The Split Tunnel",
+        hint: "Enter the lower tunnel to open the upper tunnel behind you, then climb up.",
+        worldWidth: 1180, startX: 95, startY: GY,
+        grounds: [{ x: 0, w: 1180, y: GY }],
+        solids: [
+          { x: 320, y: 300, w: 560, h: 38, style: "cavernRock" },
+          { x: 320, y: 140, w: 600, h: 55, style: "cavernRock" },
+          { x: 880, y: 300, w: 50,  h: 148, style: "cavernRock" },
+          { x: 365, y: 195, w: 40,  h: 105, style: "crystalDoor", reqSwitch: "s1", invertSwitch: true, theme: "crystal" }
+        ],
+        platforms: [
+          { x: 145, y: 374, w: 90, h: 16, style: "crystalDeck" },
+          { x: 240, y: 300, w: 80, h: 16, style: "crystalDeck" }
+        ],
+        ramps: [],
+        movers: [],
+        ladders: [],
+        windZones: [],
+        switches: [
+          { id: "s1", x: 780, y: GY, theme: "crystal", previewText: "UPPER TUNNEL OPEN", targetArea: { x: 310, y: 175, w: 150, h: 140 } }
+        ],
+        exit: { x: 840, y: 300, kind: "flag" }
+      },
+      {
+        level: 3, num: 14, name: "The Glowstone Shelf",
+        hint: "Activate the recessed crystals, loop up the ramp, and hop up the shelves.",
+        worldWidth: 1220, startX: 105, startY: GY,
+        grounds: [{ x: 0, w: 1220, y: GY }],
+        solids: [],
+        platforms: [
+          { x: 55,  y: 195, w: 205, h: 18, style: "crystalDeck" },
+          { x: 270, y: 248, w: 120, h: 16, style: "glowShelf", reqSwitch: "s1", theme: "glow", outlineWhenOff: true },
+          { x: 385, y: 312, w: 120, h: 16, style: "glowShelf", reqSwitch: "s1", theme: "glow", outlineWhenOff: true },
+          { x: 500, y: 376, w: 120, h: 16, style: "glowShelf", reqSwitch: "s1", theme: "glow", outlineWhenOff: true },
+          { x: 650, y: 376, w: 270, h: 18, style: "crystalDeck" }
+        ],
+        ramps: [
+          { x1: 920, y1: 376, x2: 1060, y2: GY, style: "crystalRamp" }
+        ],
+        movers: [],
+        ladders: [],
+        windZones: [],
+        decor: [{ type: "glowWall", x: 260, y: 190, w: 370, h: 258 }],
+        switches: [
+          { id: "s1", x: 770, y: GY, theme: "glow", previewText: "SHELVES EXTENDED", targetArea: { x: 250, y: 220, w: 390, h: 190 } }
+        ],
+        exit: { x: 125, y: 195, kind: "flag" }
+      },
+      {
+        level: 3, num: 15, name: "The Crystal Spiral",
+        hint: "Open the inner passage from below, activate the crystal column, and ride it up.",
+        worldWidth: 1320, startX: 110, startY: GY,
+        grounds: [{ x: 0, w: 1320, y: GY }],
+        solids: [
+          { x: 275, y: 140, w: 30,  h: 193, style: "cavernRock" },
+          { x: 725, y: 185, w: 245, h: 38,  style: "cavernRock" },
+          { x: 745, y: 223, w: 40,  h: 92,  style: "crystalDoor", reqSwitch: "s1", invertSwitch: true, theme: "arch" }
+        ],
+        platforms: [
+          { x: 305, y: 315, w: 675, h: 18, style: "crystalDeck" },
+          { x: 635, y: 175, w: 275, h: 18, style: "crystalDeck" }
+        ],
+        ramps: [
+          { x1: 980, y1: 315, x2: 1160, y2: GY, style: "crystalRamp" }
+        ],
+        movers: [
+          { id: "col1", kind: "pingpong", x1: 515, y1: 311, x2: 515, y2: 175, w: 105, h: 16, pause: 1.2, travel: 2.1, reqSwitch: "s2", theme: "prism", style: "crystalColumn" }
+        ],
+        ladders: [],
+        windZones: [],
+        switches: [
+          { id: "s1", x: 930, y: GY,  theme: "arch",  previewText: "INNER PASSAGE OPEN", targetArea: { x: 690, y: 200, w: 150, h: 130 } },
+          { id: "s2", x: 350, y: 315, theme: "prism", previewText: "CRYSTAL COLUMN UP",  targetArea: { x: 480, y: 165, w: 175, h: 160 } }
+        ],
+        exit: { x: 830, y: 175, kind: "flag" }
+      },
+
+      // -----------------------------------------------------------------------
+      // LEVEL 4 — SKY GARDENS
+      // -----------------------------------------------------------------------
+      {
+        level: 4, num: 16, name: "Cloud Steps",
+        hint: "Cross the cloud switch to solidify the outlined clouds, then climb to the garden.",
+        worldWidth: 1180, startX: 110, startY: GY,
+        grounds: [{ x: 40, w: 1080, y: GY }],
+        solids: [],
+        platforms: [
+          { x: 60,  y: 220, w: 215, h: 20, style: "skyIsland" },
+          { x: 650, y: 385, w: 135, h: 18, style: "cloudPlatform", reqSwitch: "s1", theme: "cloud", outlineWhenOff: true },
+          { x: 465, y: 330, w: 135, h: 18, style: "cloudPlatform", reqSwitch: "s1", theme: "cloud", outlineWhenOff: true },
+          { x: 285, y: 275, w: 135, h: 18, style: "cloudPlatform", reqSwitch: "s1", theme: "cloud", outlineWhenOff: true }
+        ],
+        ramps: [],
+        movers: [],
+        ladders: [],
+        windZones: [],
+        switches: [
+          { id: "s1", x: 920, y: GY, theme: "cloud", previewText: "CLOUDS SOLIDIFIED", targetArea: { x: 270, y: 240, w: 530, h: 180 } }
+        ],
+        exit: { x: 130, y: 220, kind: "flag" }
+      },
+      {
+        level: 4, num: 17, name: "The Kite Ferry",
+        hint: "Pass the tethered kite to hit the diamond switch, then ride the kite across the sky.",
+        worldWidth: 1240, startX: 590, startY: GY,
+        grounds: [
+          { x: 40,  w: 215, y: GY },
+          { x: 560, w: 600, y: GY }
+        ],
+        solids: [],
+        platforms: [],
+        ramps: [],
+        movers: [
+          { id: "kite1", kind: "pingpong", x1: 640, y1: 444, x2: 245, y2: 444, w: 108, h: 16, pause: 1.4, travel: 2.6, reqSwitch: "s1", theme: "diamond", style: "kiteFerry" }
+        ],
+        ladders: [],
+        windZones: [],
+        switches: [
+          { id: "s1", x: 970, y: GY, theme: "diamond", previewText: "KITE FERRY RELEASED", targetArea: { x: 240, y: 340, w: 490, h: 130 } }
+        ],
+        exit: { x: 110, y: GY, kind: "flag" }
+      },
+      {
+        level: 4, num: 18, name: "The Wind Gate",
+        hint: "Cross the feather switch to open the gate and awaken the updraft inside.",
+        worldWidth: 1100, startX: 420, startY: GY,
+        grounds: [{ x: 40, w: 980, y: GY }],
+        solids: [
+          { x: 310, y: 0,   w: 44, h: 328, style: "skyPillar" },
+          { x: 312, y: 328, w: 40, h: 120, style: "gate", reqSwitch: "s1", invertSwitch: true, theme: "feather" }
+        ],
+        platforms: [
+          { x: 55, y: 180, w: 140, h: 20, style: "skyIsland" }
+        ],
+        ramps: [],
+        movers: [],
+        ladders: [],
+        windZones: [
+          { x: 195, y: 145, w: 110, h: 303, targetVy: -240, reqSwitch: "s1", theme: "feather" }
+        ],
+        switches: [
+          { id: "s1", x: 760, y: GY, theme: "feather", previewText: "GATE & UPDRAFT ON", targetArea: { x: 160, y: 200, w: 210, h: 250 } }
+        ],
+        exit: { x: 110, y: 180, kind: "flag" }
+      },
+      {
+        level: 4, num: 19, name: "Two Garden Paths",
+        hint: "Choose either route: the flower switch blooms the vine bridge, or the cloud switch raises steps.",
+        worldWidth: 1260, startX: 110, startY: GY,
+        grounds: [{ x: 40, w: 1160, y: GY }],
+        solids: [],
+        platforms: [
+          { x: 60,  y: 210, w: 195, h: 20, style: "skyIsland" },
+          // Access steps to upper path
+          { x: 310, y: 376, w: 95,  h: 16, style: "skyStep" },
+          { x: 435, y: 312, w: 100, h: 16, style: "skyStep" },
+          { x: 535, y: 312, w: 585, h: 18, style: "skyIsland" },
+          // Flower route (upper)
+          { x: 485, y: 255, w: 95,  h: 16, style: "vineBridge", reqSwitch: "sFlower", theme: "flower", outlineWhenOff: true },
+          { x: 255, y: 210, w: 225, h: 16, style: "vineBridge", reqSwitch: "sFlower", theme: "flower", outlineWhenOff: true },
+          // Cloud route (lower)
+          { x: 650, y: 385, w: 140, h: 18, style: "cloudPlatform", reqSwitch: "sCloud", theme: "cloud", outlineWhenOff: true },
+          { x: 460, y: 325, w: 140, h: 18, style: "cloudPlatform", reqSwitch: "sCloud", theme: "cloud", outlineWhenOff: true },
+          { x: 270, y: 265, w: 140, h: 18, style: "cloudPlatform", reqSwitch: "sCloud", theme: "cloud", outlineWhenOff: true }
+        ],
+        ramps: [],
+        movers: [],
+        ladders: [],
+        windZones: [],
+        switches: [
+          { id: "sFlower", x: 1040, y: 312, theme: "flower", previewText: "VINE BRIDGE BLOOMED", targetArea: { x: 250, y: 185, w: 330, h: 105 } },
+          { id: "sCloud",  x: 1040, y: GY,  theme: "cloud",  previewText: "CLOUD STEPS SOLID",   targetArea: { x: 265, y: 245, w: 525, h: 170 } }
+        ],
+        exit: { x: 130, y: 210, kind: "flag" }
+      },
+      {
+        level: 4, num: 20, name: "The Hanging Garden",
+        hint: "Unfold the vine bridge below, climb up to cross it, open the feather gate, and return.",
+        worldWidth: 1220, startX: 310, startY: GY,
+        grounds: [{ x: 40, w: 1100, y: GY }],
+        solids: [
+          { x: 200, y: 0,   w: 44, h: 170, style: "skyPillar" },
+          { x: 202, y: 170, w: 40, h: 120, style: "gate", reqSwitch: "s2", invertSwitch: true, theme: "feather" }
+        ],
+        platforms: [
+          { x: 45,  y: 290, w: 155, h: 20, style: "skyIsland" },
+          { x: 320, y: 372, w: 100, h: 16, style: "skyStep" },
+          { x: 244, y: 290, w: 166, h: 18, style: "skyIsland" },
+          { x: 410, y: 290, w: 340, h: 16, style: "vineBridge", reqSwitch: "s1", theme: "flower", outlineWhenOff: true },
+          { x: 750, y: 290, w: 270, h: 18, style: "skyIsland" }
+        ],
+        ramps: [],
+        movers: [],
+        ladders: [],
+        windZones: [],
+        switches: [
+          { id: "s1", x: 780, y: GY,  theme: "flower",  previewText: "VINE BRIDGE UNFOLDED", targetArea: { x: 400, y: 250, w: 360, h: 80 } },
+          { id: "s2", x: 930, y: 290, theme: "feather", previewText: "GARDEN GATE OPEN",     targetArea: { x: 160, y: 160, w: 120, h: 145 } }
+        ],
+        exit: { x: 100, y: 290, kind: "flag" }
+      },
+
+      // -----------------------------------------------------------------------
+      // LEVEL 5 — SUNSET CITADEL
+      // -----------------------------------------------------------------------
+      {
+        level: 5, num: 21, name: "The Courtyard Seal",
+        hint: "Run past the castle entrance to the shield switch, then return and climb the steps.",
+        worldWidth: 1150, startX: 550, startY: GY,
+        grounds: [{ x: 0, w: 1150, y: GY }],
+        solids: [
+          { x: 420, y: 0,   w: 46, h: 318, style: "citadelWall" },
+          { x: 423, y: 318, w: 40, h: 130, style: "gate", reqSwitch: "s1", invertSwitch: true, theme: "shield" }
+        ],
+        platforms: [
+          { x: 275, y: 382, w: 125, h: 18, style: "sandstone" },
+          { x: 60,  y: 316, w: 185, h: 18, style: "sandstone" }
+        ],
+        ramps: [],
+        movers: [],
+        ladders: [],
+        windZones: [],
+        switches: [
+          { id: "s1", x: 840, y: GY, theme: "shield", previewText: "COURTYARD OPENED", targetArea: { x: 375, y: 295, w: 135, h: 165 } }
+        ],
+        exit: { x: 115, y: 316, kind: "flag" }
+      },
+      {
+        level: 5, num: 22, name: "The Drawbridge Dock",
+        hint: "Follow the dry moat past the switch, climb the far bank, and cross the lowered bridge.",
+        worldWidth: 1300, startX: 340, startY: GY,
+        grounds: [
+          { x: 0,   w: 280,  y: 310 },
+          { x: 280, w: 1020, y: GY }
+        ],
+        solids: [
+          { x: 245, y: 310, w: 35, h: 138, style: "citadelWall" }
+        ],
+        platforms: [
+          { x: 280, y: 310, w: 440, h: 16, style: "drawbridgeDeck", reqSwitch: "s1", theme: "drawbridge", outlineWhenOff: true },
+          { x: 720, y: 310, w: 130, h: 18, style: "sandstone" }
+        ],
+        ramps: [
+          { x1: 850, y1: 310, x2: 1150, y2: GY, style: "sandstoneRamp" }
+        ],
+        movers: [],
+        ladders: [],
+        windZones: [],
+        switches: [
+          { id: "s1", x: 860, y: GY, theme: "drawbridge", previewText: "DRAWBRIDGE LOWERED", targetArea: { x: 280, y: 255, w: 440, h: 95 } }
+        ],
+        exit: { x: 120, y: 310, kind: "flag" }
+      },
+      {
+        level: 5, num: 23, name: "The Clocktower Ride",
+        hint: "Start the lift with the gear switch, ride up to ring the bell switch, and enter the clock face.",
+        worldWidth: 1150, startX: 115, startY: GY,
+        grounds: [{ x: 0, w: 1150, y: GY }],
+        solids: [
+          { x: 238, y: 0,   w: 48, h: 120, style: "citadelWall" },
+          { x: 242, y: 120, w: 40, h: 130, style: "clockDoor", reqSwitch: "s2", invertSwitch: true, theme: "bell" }
+        ],
+        platforms: [
+          { x: 50,  y: 250, w: 192, h: 18, style: "sandstone" },
+          { x: 282, y: 250, w: 68,  h: 18, style: "sandstone" },
+          { x: 465, y: 250, w: 380, h: 18, style: "sandstone" }
+        ],
+        ramps: [],
+        movers: [
+          { id: "lift1", kind: "pingpong", x1: 355, y1: 444, x2: 355, y2: 250, w: 105, h: 16, pause: 1.3, travel: 2.2, reqSwitch: "s1", theme: "gear", style: "clockLift" }
+        ],
+        ladders: [],
+        windZones: [],
+        switches: [
+          { id: "s1", x: 740, y: GY,  theme: "gear", previewText: "TOWER LIFT ACTIVE", targetArea: { x: 325, y: 235, w: 165, h: 215 } },
+          { id: "s2", x: 770, y: 250, theme: "bell", previewText: "CLOCK FACE OPEN",   targetArea: { x: 190, y: 105, w: 140, h: 160 } }
+        ],
+        exit: { x: 115, y: 250, kind: "flag" }
+      },
+      {
+        level: 5, num: 24, name: "The Banner Hall",
+        hint: "Complete the sun bridge from below, cross it to hit the moon switch, then pass the moon gate.",
+        worldWidth: 1240, startX: 300, startY: GY,
+        grounds: [{ x: 0, w: 1240, y: GY }],
+        solids: [
+          { x: 200, y: 0,   w: 46, h: 165, style: "citadelWall" },
+          { x: 203, y: 165, w: 40, h: 125, style: "gate", reqSwitch: "s2", invertSwitch: true, theme: "moon" }
+        ],
+        platforms: [
+          { x: 45,  y: 290, w: 158, h: 18, style: "sandstone" },
+          { x: 320, y: 372, w: 100, h: 16, style: "sandstone" },
+          { x: 243, y: 290, w: 180, h: 18, style: "sandstone" },
+          { x: 423, y: 290, w: 327, h: 16, style: "sunBridge", reqSwitch: "s1", theme: "sun", outlineWhenOff: true },
+          { x: 750, y: 290, w: 270, h: 18, style: "sandstone" }
+        ],
+        ramps: [],
+        movers: [],
+        ladders: [],
+        windZones: [],
+        switches: [
+          { id: "s1", x: 800, y: GY,  theme: "sun",  previewText: "SUN BRIDGE BUILT", targetArea: { x: 415, y: 250, w: 345, h: 80 } },
+          { id: "s2", x: 910, y: 290, theme: "moon", previewText: "MOON GATE OPEN",   targetArea: { x: 160, y: 155, w: 125, h: 150 } }
+        ],
+        exit: { x: 105, y: 290, kind: "flag" }
+      },
+      {
+        level: 5, num: 25, name: "The Final Bell",
+        hint: "Open the shield arch, start the gear lift beyond it, unfold the sun bridge upstairs, and ring the bell!",
+        worldWidth: 1420, startX: 505, startY: GY,
+        grounds: [{ x: 0, w: 1420, y: GY }],
+        solids: [
+          { x: 640, y: 270, w: 48, h: 58,  style: "citadelWall" },
+          { x: 644, y: 328, w: 40, h: 120, style: "gate", reqSwitch: "s1", invertSwitch: true, theme: "shield" }
+        ],
+        platforms: [
+          { x: 430,  y: 210, w: 150, h: 18, style: "sandstone" },
+          { x: 580,  y: 210, w: 290, h: 16, style: "sunBridge", reqSwitch: "s3", theme: "sun", outlineWhenOff: true },
+          { x: 870,  y: 210, w: 35,  h: 18, style: "sandstone" },
+          { x: 1020, y: 210, w: 320, h: 18, style: "sandstone" }
+        ],
+        ramps: [],
+        movers: [
+          { id: "lift1", kind: "pingpong", x1: 910, y1: 444, x2: 910, y2: 210, w: 105, h: 16, pause: 1.3, travel: 2.3, reqSwitch: "s2", theme: "gear", style: "clockLift" }
+        ],
+        ladders: [],
+        windZones: [],
+        switches: [
+          { id: "s1", x: 180,  y: GY,  theme: "shield", previewText: "COURTYARD ARCH OPEN", targetArea: { x: 590, y: 300, w: 145, h: 160 } },
+          { id: "s2", x: 1230, y: GY,  theme: "gear",   previewText: "CITADEL LIFT ACTIVE", targetArea: { x: 875, y: 200, w: 170, h: 245 } },
+          { id: "s3", x: 1265, y: 210, theme: "sun",    previewText: "FINAL BRIDGE BUILT",  targetArea: { x: 570, y: 175, w: 310, h: 75 } }
+        ],
+        exit: { x: 505, y: 210, kind: "bell" }
+      }
+    ];
+
+    // =========================================================================
+    // AUDIO SYNTHESIS (Optional gentle WebAudio feedback, zero external assets)
+    // =========================================================================
+    let audioCtx = null;
+    let soundOn = true;
+
+    function playSfx(kind) {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          audioCtx = new AC();
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (kind === "jump") {
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(280, now);
+          osc.frequency.exponentialRampToValueAtTime(520, now + 0.11);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+          osc.start(now);
+          osc.stop(now + 0.14);
+        } else if (kind === "switch") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.07);
+          osc.frequency.setValueAtTime(783.99, now + 0.14);
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+          osc.start(now);
+          osc.stop(now + 0.35);
+        } else if (kind === "win") {
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.08);
+          osc.frequency.setValueAtTime(783.99, now + 0.16);
+          osc.frequency.setValueAtTime(1046.5, now + 0.24);
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+          osc.start(now);
+          osc.stop(now + 0.56);
+        } else if (kind === "fall") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(320, now);
+          osc.frequency.exponentialRampToValueAtTime(130, now + 0.22);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        }
+      } catch (_) {}
+    }
+
+    // =========================================================================
+    // STATE & DOM REFERENCES
+    // =========================================================================
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const levelLabelEl = document.getElementById("level-label");
+    const phasePillEl = document.getElementById("phase-pill");
+    const hintTextEl = document.getElementById("hint-text");
+    const phasesOverlay = document.getElementById("phases-overlay");
+    const victoryOverlay = document.getElementById("victory-overlay");
+    const levelsGridEl = document.getElementById("levels-grid");
+    const btnPhases = document.getElementById("btn-phases");
+    const btnClosePhases = document.getElementById("btn-close-phases");
+    const btnRestart = document.getElementById("btn-restart");
+    const btnSound = document.getElementById("btn-sound");
+    const btnPlayAgain = document.getElementById("btn-play-again");
+    const statTimeEl = document.getElementById("stat-time");
+    const statRetriesEl = document.getElementById("stat-retries");
+
+    const keys = new Set();
+    let phaseIndex = 0;
+    let activeSwitches = new Set();
+    let switchActivatedAt = new Map();
+    let moverStates = new Map();
+    let lastPreviewSwitch = null;
+    let toastData = null;
+    let phaseState = "playing"; // "playing" | "clearing" | "victory"
+    let clearTimer = 0;
+    let elapsed = 0;
+    let campaignTime = 0;
+    let retries = 0;
+    let cameraX = 0;
+    let coyoteTimer = 0;
+    let jumpBuffer = 0;
+    let jumpPressedThisFrame = false;
+
+    const player = {
+      x: 100, y: GY - PLAYER_H,
+      w: PLAYER_W, h: PLAYER_H,
+      vx: 0, vy: 0,
+      facing: 1,
+      grounded: false,
+      onLadder: false,
+      ridingObj: null
+    };
+
+    function currentPhase() { return PHASES[phaseIndex]; }
+    function currentLevel() { return LEVELS[currentPhase().level - 1]; }
+
+    // =========================================================================
+    // PHASE LIFECYCLE & HELPERS
+    // =========================================================================
+    function initMovers(phase) {
+      moverStates = new Map();
+      for (const m of phase.movers) {
+        if (m.kind === "pingpong") {
+          moverStates.set(m.id, {
+            kind: "pingpong",
+            x: m.x1, y: m.y1, dx: 0, dy: 0,
+            w: m.w, h: m.h,
+            timer: 0,
+            cfg: m
+          });
+        } else if (m.kind === "wheel") {
+          const paddles = [];
+          for (let i = 0; i < m.count; i++) {
+            const a = (i * Math.PI * 2) / m.count;
+            const px = m.cx + Math.cos(a) * m.radius - m.paddleW / 2;
+            const py = m.cy + Math.sin(a) * m.radius - m.paddleH / 2;
+            paddles.push({ x: px, y: py, dx: 0, dy: 0, w: m.paddleW, h: m.paddleH });
+          }
+          moverStates.set(m.id, {
+            kind: "wheel",
+            angle: Math.PI / 2, // first paddle starts straight down at bottom
+            paddles,
+            cfg: m
+          });
+          // Sync initial paddle positions at angle = PI/2
+          syncWheelPaddles(moverStates.get(m.id), 0);
+          for (const p of paddles) { p.dx = 0; p.dy = 0; }
+        }
+      }
+    }
+
+    function syncWheelPaddles(st, dAngle) {
+      st.angle += dAngle;
+      const m = st.cfg;
+      for (let i = 0; i < m.count; i++) {
+        const p = st.paddles[i];
+        const prevX = p.x;
+        const prevY = p.y;
+        const a = st.angle + (i * Math.PI * 2) / m.count;
+        p.x = m.cx + Math.cos(a) * m.radius - m.paddleW / 2;
+        p.y = m.cy + Math.sin(a) * m.radius - m.paddleH / 2;
+        p.dx = p.x - prevX;
+        p.dy = p.y - prevY;
+      }
+    }
+
+    function loadPhase(idx, countRetry = false) {
+      phaseIndex = Math.max(0, Math.min(PHASES.length - 1, idx));
+      const phase = currentPhase();
+      const lvl = currentLevel();
+      if (countRetry) retries += 1;
+
+      activeSwitches = new Set();
+      switchActivatedAt = new Map();
+      lastPreviewSwitch = null;
+      toastData = null;
+      phaseState = "playing";
+      clearTimer = 0;
+      coyoteTimer = 0;
+      jumpBuffer = 0;
+      jumpPressedThisFrame = false;
+
+      player.x = phase.startX;
+      player.y = (phase.startY ?? GY) - PLAYER_H;
+      player.vx = 0;
+      player.vy = 0;
+      player.facing = phase.exit.x < phase.startX ? -1 : 1;
+      player.grounded = true;
+      player.onLadder = false;
+      player.ridingObj = null;
+
+      initMovers(phase);
+
+      cameraX = clamp(player.x - W * 0.45, 0, Math.max(0, phase.worldWidth - W));
+
+      document.body.dataset.theme = lvl.theme;
+      levelLabelEl.textContent = `Level ${lvl.id} · ${lvl.name}`;
+      phasePillEl.textContent = `PHASE ${phase.num} / 25 · ${phase.name.toUpperCase()}`;
+      hintTextEl.textContent = phase.hint;
+      document.title = `Switch Runner — Level ${lvl.id}: ${phase.name}`;
+      victoryOverlay.classList.remove("open");
+      renderPhaseGrid();
+    }
+
+    function restartPhase(asFall = false) {
+      if (phaseState === "victory") return;
+      if (asFall) playSfx("fall");
+      loadPhase(phaseIndex, true);
+    }
+
+    function resetCampaign() {
+      campaignTime = 0;
+      retries = 0;
+      victoryOverlay.classList.remove("open");
+      loadPhase(0, false);
+      canvas.focus();
+    }
+
+    function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+
+    function isEntryActive(item) {
+      if (!item.reqSwitch) return true;
+      const on = activeSwitches.has(item.reqSwitch);
+      return item.invertSwitch ? !on : on;
+    }
+
+    function getPlatformY(plat) {
+      if (!plat.morph) return plat.y;
+      const t = switchActivatedAt.get(plat.reqSwitch);
+      if (t === undefined) return plat.y;
+      const p = clamp((elapsed - t) / 0.38, 0, 1);
+      const ease = p * p * (3 - 2 * p);
+      return plat.y + (plat.activeY - plat.y) * ease;
+    }
+
+    function getRampSurfaceY(ramp, cx) {
+      const minX = Math.min(ramp.x1, ramp.x2);
+      const maxX = Math.max(ramp.x1, ramp.x2);
+      if (cx < minX || cx > maxX) return null;
+      const t = (cx - ramp.x1) / (ramp.x2 - ramp.x1);
+      // Curved ramp in Phase 11 uses gentle cubic S-curve; others linear
+      if (ramp.style === "crystalRamp" && phaseIndex === 10) {
+        const s = t * t * (3 - 2 * t);
+        return ramp.y1 + (ramp.y2 - ramp.y1) * s;
+      }
+      return ramp.y1 + (ramp.y2 - ramp.y1) * t;
+    }
+
+    // =========================================================================
+    // INPUT HANDLING
+    // =========================================================================
+    window.addEventListener("keydown", (e) => {
+      const key = e.key.toLowerCase();
+      if (["arrowleft", "arrowright", "arrowup", "arrowdown", " "].includes(key)) {
+        e.preventDefault();
+      }
+      if (key === "escape" && phasesOverlay.classList.contains("open")) {
+        phasesOverlay.classList.remove("open");
+        return;
+      }
+      if (key === "r" && phaseState !== "victory") {
+        restartPhase(false);
+        return;
+      }
+      if ((key === " " || key === "arrowup" || key === "w") && !e.repeat) {
+        jumpPressedThisFrame = true;
+      }
+      if (key === "enter" && phaseState === "clearing") {
+        finishClearTransition();
+        return;
+      }
+      keys.add(key);
+    });
+
+    window.addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
+    window.addEventListener("blur", () => keys.clear());
+
+    btnPhases.addEventListener("click", () => {
+      renderPhaseGrid();
+      phasesOverlay.classList.add("open");
+    });
+    btnClosePhases.addEventListener("click", () => {
+      phasesOverlay.classList.remove("open");
+      canvas.focus();
+    });
+    btnRestart.addEventListener("click", () => {
+      restartPhase(false);
+      canvas.focus();
+    });
+    btnSound.addEventListener("click", () => {
+      soundOn = !soundOn;
+      btnSound.textContent = soundOn ? "Sound: On" : "Sound: Off";
+      canvas.focus();
+    });
+    btnPlayAgain.addEventListener("click", resetCampaign);
+
+    function renderPhaseGrid() {
+      levelsGridEl.innerHTML = "";
+      for (const lvl of LEVELS) {
+        const row = document.createElement("div");
+        row.className = "level-row";
+        const title = document.createElement("div");
+        title.className = "level-row-title";
+        title.textContent = `Level ${lvl.id} · ${lvl.name}`;
+        row.appendChild(title);
+
+        const btnRow = document.createElement("div");
+        btnRow.className = "phase-btn-row";
+        for (let i = 0; i < PHASES.length; i++) {
+          const ph = PHASES[i];
+          if (ph.level !== lvl.id) continue;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "phase-pick-btn" + (i === phaseIndex ? " current" : "");
+          btn.textContent = `${String(ph.num).padStart(2, "0")}. ${ph.name}`;
+          btn.addEventListener("click", () => {
+            phasesOverlay.classList.remove("open");
+            loadPhase(i, false);
+            canvas.focus();
+          });
+          btnRow.appendChild(btn);
+        }
+        row.appendChild(btnRow);
+        levelsGridEl.appendChild(row);
+      }
+    }
+
+    // =========================================================================
+    // UPDATE LOOP & COLLISION PHYSICS
+    // =========================================================================
+    function finishClearTransition() {
+      if (phaseIndex >= PHASES.length - 1) {
+        phaseState = "victory";
+        const mins = Math.floor(campaignTime / 60);
+        const secs = Math.floor(campaignTime % 60);
+        statTimeEl.textContent = `${mins}:${String(secs).padStart(2, "0")}`;
+        statRetriesEl.textContent = String(retries);
+        victoryOverlay.classList.add("open");
+      } else {
+        loadPhase(phaseIndex + 1, false);
+      }
+    }
+
+    function updateMovers(phase, dt) {
+      for (const m of phase.movers) {
+        const st = moverStates.get(m.id);
+        const on = !m.reqSwitch || activeSwitches.has(m.reqSwitch);
+        if (st.kind === "pingpong") {
+          const prevX = st.x;
+          const prevY = st.y;
+          if (on) {
+            st.timer += dt;
+            const period = 2 * (m.pause + m.travel);
+            const tMod = st.timer % period;
+            let prog = 0;
+            if (tMod < m.pause) {
+              prog = 0;
+            } else if (tMod < m.pause + m.travel) {
+              const u = (tMod - m.pause) / m.travel;
+              prog = u * u * (3 - 2 * u);
+            } else if (tMod < 2 * m.pause + m.travel) {
+              prog = 1;
+            } else {
+              const u = (tMod - 2 * m.pause - m.travel) / m.travel;
+              prog = 1 - u * u * (3 - 2 * u);
+            }
+            st.x = m.x1 + (m.x2 - m.x1) * prog;
+            st.y = m.y1 + (m.y2 - m.y1) * prog;
+          }
+          st.dx = st.x - prevX;
+          st.dy = st.y - prevY;
+        } else if (st.kind === "wheel") {
+          if (on) {
+            syncWheelPaddles(st, m.speed * dt);
+          } else {
+            for (const p of st.paddles) { p.dx = 0; p.dy = 0; }
+          }
+        }
+      }
+    }
+
+    function getAllActiveMoverPlatforms(phase) {
+      const list = [];
+      for (const m of phase.movers) {
+        const st = moverStates.get(m.id);
+        if (st.kind === "pingpong") {
+          list.push(st);
+        } else if (st.kind === "wheel") {
+          for (const p of st.paddles) list.push(p);
+        }
+      }
+      return list;
+    }
+
+    function update(dt) {
+      elapsed += dt;
+      if (phasesOverlay.classList.contains("open")) {
+        jumpPressedThisFrame = false;
+        return;
+      }
+
+      if (phaseState === "clearing") {
+        clearTimer -= dt;
+        if (clearTimer <= 0) finishClearTransition();
+        jumpPressedThisFrame = false;
+        return;
+      }
+      if (phaseState === "victory") {
+        jumpPressedThisFrame = false;
+        return;
+      }
+
+      campaignTime += dt;
+      const phase = currentPhase();
+
+      // 1. Update moving platforms & carry rider
+      updateMovers(phase, dt);
+      if (player.grounded && player.ridingObj) {
+        player.x += player.ridingObj.dx;
+        player.y += player.ridingObj.dy;
+      }
+
+      // 2. Read directional input
+      const moveLeft = keys.has("a") || keys.has("arrowleft");
+      const moveRight = keys.has("d") || keys.has("arrowright");
+      const holdUp = keys.has("arrowup") || keys.has("w");
+      const holdDown = keys.has("arrowdown") || keys.has("s");
+      let dir = (moveRight ? 1 : 0) - (moveLeft ? 1 : 0);
+      if (dir !== 0) player.facing = dir;
+
+      // 3. Ladder overlap check
+      let overlappingLadder = null;
+      const pCx = player.x + player.w / 2;
+      const pCy = player.y + player.h / 2;
+      for (const lad of phase.ladders) {
+        if (pCx >= lad.x - 8 && pCx <= lad.x + lad.w + 8 &&
+            player.y + player.h >= lad.y && player.y <= lad.y + lad.h + 10) {
+          overlappingLadder = lad;
+          break;
+        }
+      }
+
+      if (overlappingLadder && (holdUp || (holdDown && !player.grounded))) {
+        player.onLadder = true;
+        player.ridingObj = null;
+      } else if (!overlappingLadder) {
+        player.onLadder = false;
+      }
+
+      // 4. Jump buffering & coyote time
+      if (player.grounded) coyoteTimer = COYOTE_TIME;
+      else coyoteTimer = Math.max(0, coyoteTimer - dt);
+
+      if (jumpPressedThisFrame) jumpBuffer = JUMP_BUFFER;
+      else jumpBuffer = Math.max(0, jumpBuffer - dt);
+      jumpPressedThisFrame = false;
+
+      let jumpedThisFrame = false;
+      if (player.onLadder) {
+        player.vx = dir * 190;
+        player.vy = holdUp ? -185 : (holdDown ? 185 : 0);
+        if (keys.has(" ") && jumpBuffer > 0) {
+          player.onLadder = false;
+          player.vy = JUMP_VY;
+          jumpBuffer = 0;
+          jumpedThisFrame = true;
+          playSfx("jump");
+        }
+        // Step cleanly onto top of ladder
+        if (holdUp && player.y + player.h <= overlappingLadder.y + 6) {
+          player.y = overlappingLadder.y - player.h;
+          player.vy = 0;
+          player.onLadder = false;
+          player.grounded = true;
+        }
+      } else {
+        player.vx = dir * MOVE_SPEED;
+        if (jumpBuffer > 0 && coyoteTimer > 0) {
+          player.vy = JUMP_VY;
+          player.grounded = false;
+          player.ridingObj = null;
+          coyoteTimer = 0;
+          jumpBuffer = 0;
+          jumpedThisFrame = true;
+          playSfx("jump");
+        }
+
+        // Wind updrafts
+        let inWind = null;
+        for (const wz of phase.windZones) {
+          if (!isEntryActive(wz)) continue;
+          if (pCx >= wz.x && pCx <= wz.x + wz.w &&
+              player.y + player.h >= wz.y && player.y <= wz.y + wz.h) {
+            inWind = wz;
+            break;
+          }
+        }
+
+        if (inWind) {
+          player.vy += (inWind.targetVy - player.vy) * Math.min(1, dt * 6);
+          player.grounded = false;
+        } else {
+          player.vy = Math.min(920, player.vy + GRAVITY * dt);
+        }
+      }
+
+      // 5. Horizontal movement + Solid X resolution
+      const prevY = player.y;
+      const prevBottom = prevY + player.h;
+      const wasGrounded = player.grounded;
+
+      player.x = clamp(player.x + player.vx * dt, 6, phase.worldWidth - player.w - 6);
+
+      const activeSolids = [];
+      for (const s of phase.solids) {
+        if (isEntryActive(s)) activeSolids.push(s);
+      }
+      // Solid ground blocks when ground is higher than GY (e.g. Phase 22 left bank)
+      for (const g of phase.grounds) {
+        activeSolids.push({ x: g.x, y: g.y, w: g.w, h: H - g.y + 60, isGround: true });
+      }
+
+      for (const s of activeSolids) {
+        if (player.x < s.x + s.w && player.x + player.w > s.x &&
+            player.y + 2 < s.y + s.h && player.y + player.h - 2 > s.y) {
+          if (player.vx > 0) player.x = s.x - player.w;
+          else if (player.vx < 0) player.x = s.x + s.w;
+        }
+      }
+
+      // 6. Vertical movement + Y resolution (solids, one-way platforms, movers, ramps)
+      if (!player.onLadder) {
+        player.y += player.vy * dt;
+      } else {
+        player.y += player.vy * dt;
+      }
+
+      let landedY = null;
+      let landedRider = null;
+      const newBottom = player.y + player.h;
+      const centerX = player.x + player.w / 2;
+
+      // Solids (ceiling + floor)
+      for (const s of activeSolids) {
+        if (player.x + 2 < s.x + s.w && player.x + player.w - 2 > s.x) {
+          // Ceiling hit
+          if (player.vy < 0 && prevY >= s.y + s.h - 6 && player.y < s.y + s.h) {
+            player.y = s.y + s.h;
+            player.vy = 0;
+          }
+          // Floor hit
+          if (player.vy >= 0 && prevBottom <= s.y + 10 && player.y + player.h >= s.y) {
+            if (landedY === null || s.y < landedY) {
+              landedY = s.y;
+              landedRider = null;
+            }
+          }
+        }
+      }
+
+      // One-way platforms (including morphing stepping stones)
+      for (const plat of phase.platforms) {
+        if (!isEntryActive(plat) && !plat.morph) continue;
+        const py = getPlatformY(plat);
+        if (player.x + player.w - 3 > plat.x && player.x + 3 < plat.x + plat.w) {
+          if (player.vy >= 0 && prevBottom <= py + 8 && newBottom >= py) {
+            if (landedY === null || py < landedY) {
+              landedY = py;
+              landedRider = null;
+            }
+          }
+        }
+      }
+
+      // Moving platforms & mill wheel paddles
+      const moverPlats = getAllActiveMoverPlatforms(phase);
+      for (const mp of moverPlats) {
+        if (player.x + player.w - 3 > mp.x && player.x + 3 < mp.x + mp.w) {
+          const tol = Math.max(10, Math.abs(mp.dy) + 8);
+          if (player.vy >= 0 && prevBottom <= mp.y + tol && newBottom >= mp.y) {
+            if (landedY === null || mp.y < landedY) {
+              landedY = mp.y;
+              landedRider = mp;
+            }
+          }
+        }
+      }
+
+      // Ramps
+      for (const r of phase.ramps) {
+        const ry = getRampSurfaceY(r, centerX);
+        if (ry !== null) {
+          const hitFalling = player.vy >= 0 && prevBottom <= ry + 14 && newBottom >= ry;
+          const stickWalking = wasGrounded && !jumpedThisFrame && newBottom >= ry - 12 && newBottom <= ry + 16;
+          if (hitFalling || stickWalking) {
+            if (landedY === null || ry < landedY) {
+              landedY = ry;
+              landedRider = null;
+            }
+          }
+        }
+      }
+
+      if (landedY !== null && !player.onLadder) {
+        player.y = landedY - player.h;
+        player.vy = 0;
+        player.grounded = true;
+        player.ridingObj = landedRider;
+      } else {
+        player.grounded = false;
+        player.ridingObj = null;
+      }
+
+      // 7. Fall / Pit Check
+      if (player.y > H + 36) {
+        restartPhase(true);
+        return;
+      }
+
+      // 8. Automatic Switch Activation
+      const curCx = player.x + player.w / 2;
+      const curBottom = player.y + player.h;
+      for (const sw of phase.switches) {
+        if (activeSwitches.has(sw.id)) continue;
+        if (Math.abs(curCx - sw.x) <= 24 && Math.abs(curBottom - sw.y) <= 38) {
+          activeSwitches.add(sw.id);
+          switchActivatedAt.set(sw.id, elapsed);
+          lastPreviewSwitch = sw;
+          toastData = {
+            theme: sw.theme,
+            title: sw.previewText,
+            until: elapsed + 3.0
+          };
+          playSfx("switch");
+        }
+      }
+
+      // 9. Camera follow
+      const targetCam = clamp(player.x - W * 0.45, 0, Math.max(0, phase.worldWidth - W));
+      cameraX += (targetCam - cameraX) * Math.min(1, dt * 7.5);
+
+      // 10. Exit Goal Check
+      const ex = phase.exit;
+      if (Math.abs(curCx - ex.x) <= 30 && Math.abs(curBottom - ex.y) <= 52) {
+        phaseState = "clearing";
+        clearTimer = 0.85;
+        playSfx("win");
+      }
+    }
+
+    // =========================================================================
+    // SYMBOL & THEME ICON RENDERERS (Matching color + symbol on switch & scenery)
+    // =========================================================================
+    function drawSymbol(themeKey, cx, cy, size, colorOverride) {
+      const th = SWITCH_THEMES[themeKey] || SWITCH_THEMES.leaf;
+      const color = colorOverride || th.color;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.fillStyle = color;
+      ctx.strokeStyle = color;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      switch (themeKey) {
+        case "leaf": {
+          ctx.rotate(-0.45);
+          ctx.beginPath();
+          ctx.moveTo(0, size);
+          ctx.bezierCurveTo(-size * 0.85, size * 0.2, -size * 0.58, -size * 0.8, 0, -size);
+          ctx.bezierCurveTo(size * 0.75, -size * 0.55, size * 0.82, size * 0.3, 0, size);
+          ctx.fill();
+          ctx.strokeStyle = "#ffffffc8";
+          ctx.lineWidth = Math.max(1, size * 0.12);
+          ctx.beginPath();
+          ctx.moveTo(0, size * 0.72);
+          ctx.lineTo(0, -size * 0.68);
+          ctx.stroke();
+          break;
+        }
+        case "bridge":
+        case "drawbridge": {
+          ctx.lineWidth = Math.max(2, size * 0.22);
+          ctx.beginPath();
+          ctx.moveTo(-size * 0.9, size * 0.45);
+          ctx.lineTo(size * 0.9, size * 0.45);
+          ctx.moveTo(-size * 0.65, size * 0.45);
+          ctx.quadraticCurveTo(0, -size * 0.75, size * 0.65, size * 0.45);
+          ctx.stroke();
+          break;
+        }
+        case "steps": {
+          ctx.lineWidth = Math.max(2, size * 0.22);
+          ctx.beginPath();
+          ctx.moveTo(-size * 0.85, size * 0.55);
+          ctx.lineTo(-size * 0.25, size * 0.55);
+          ctx.lineTo(-size * 0.25, 0);
+          ctx.lineTo(size * 0.3, 0);
+          ctx.lineTo(size * 0.3, -size * 0.55);
+          ctx.lineTo(size * 0.85, -size * 0.55);
+          ctx.stroke();
+          break;
+        }
+        case "acorn": {
+          ctx.beginPath();
+          ctx.moveTo(-size * 0.55, -size * 0.15);
+          ctx.quadraticCurveTo(0, size * 1.1, size * 0.55, -size * 0.15);
+          ctx.closePath();
+          ctx.fill();
+          ctx.beginPath();
+          ctx.ellipse(0, -size * 0.25, size * 0.68, size * 0.32, 0, Math.PI, Math.PI * 2);
+          ctx.fill();
+          ctx.lineWidth = Math.max(1.5, size * 0.14);
+          ctx.beginPath();
+          ctx.moveTo(0, -size * 0.55);
+          ctx.lineTo(size * 0.15, -size * 0.92);
+          ctx.stroke();
+          break;
+        }
+        case "gear": {
+          const rIn = size * 0.54;
+          const rOut = size * 0.88;
+          ctx.beginPath();
+          for (let i = 0; i < 8; i++) {
+            const a1 = (i * Math.PI) / 4 - 0.18;
+            const a2 = (i * Math.PI) / 4 + 0.18;
+            const a3 = ((i + 0.5) * Math.PI) / 4;
+            if (i === 0) ctx.moveTo(Math.cos(a1) * rOut, Math.sin(a1) * rOut);
+            else ctx.lineTo(Math.cos(a1) * rOut, Math.sin(a1) * rOut);
+            ctx.lineTo(Math.cos(a2) * rOut, Math.sin(a2) * rOut);
+            ctx.lineTo(Math.cos(a3) * rIn, Math.sin(a3) * rIn);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = "#ffffffb0";
+          ctx.beginPath();
+          ctx.arc(0, 0, size * 0.25, 0, Math.PI * 2);
+          ctx.fill();
+          break;
+        }
+        case "wheel": {
+          ctx.lineWidth = Math.max(1.8, size * 0.18);
+          ctx.beginPath();
+          ctx.arc(0, 0, size * 0.68, 0, Math.PI * 2);
+          ctx.stroke();
+          for (let i = 0; i < 4; i++) {
+            const a = (i * Math.PI) / 4;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(a) * -size * 0.9, Math.sin(a) * -size * 0.9);
+            ctx.lineTo(Math.cos(a) * size * 0.9, Math.sin(a) * size * 0.9);
+            ctx.stroke();
+          }
+          break;
+        }
+        case "cart": {
+          ctx.beginPath();
+          ctx.moveTo(-size * 0.8, -size * 0.35);
+          ctx.lineTo(size * 0.8, -size * 0.35);
+          ctx.lineTo(size * 0.6, size * 0.3);
+          ctx.lineTo(-size * 0.6, size * 0.3);
+          ctx.closePath();
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(-size * 0.42, size * 0.58, size * 0.22, 0, Math.PI * 2);
+          ctx.arc(size * 0.42, size * 0.58, size * 0.22, 0, Math.PI * 2);
+          ctx.fill();
+          break;
+        }
+        case "bell": {
+          ctx.beginPath();
+          ctx.moveTo(-size * 0.68, size * 0.45);
+          ctx.quadraticCurveTo(-size * 0.55, -size * 0.75, 0, -size * 0.75);
+          ctx.quadraticCurveTo(size * 0.55, -size * 0.75, size * 0.68, size * 0.45);
+          ctx.closePath();
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(0, size * 0.62, size * 0.2, 0, Math.PI * 2);
+          ctx.fill();
+          break;
+        }
+        case "crystal":
+        case "diamond": {
+          ctx.beginPath();
+          ctx.moveTo(0, -size * 0.92);
+          ctx.lineTo(size * 0.65, 0);
+          ctx.lineTo(0, size * 0.92);
+          ctx.lineTo(-size * 0.65, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = "#ffffffb0";
+          ctx.lineWidth = Math.max(1, size * 0.12);
+          ctx.beginPath();
+          ctx.moveTo(0, -size * 0.55);
+          ctx.lineTo(0, size * 0.55);
+          ctx.stroke();
+          break;
+        }
+        case "arch": {
+          ctx.lineWidth = Math.max(2, size * 0.25);
+          ctx.beginPath();
+          ctx.moveTo(-size * 0.65, size * 0.75);
+          ctx.lineTo(-size * 0.65, -size * 0.1);
+          ctx.arc(0, -size * 0.1, size * 0.65, Math.PI, 0);
+          ctx.lineTo(size * 0.65, size * 0.75);
+          ctx.stroke();
+          break;
+        }
+        case "glow": {
+          ctx.beginPath();
+          for (let i = 0; i < 8; i++) {
+            const r = i % 2 === 0 ? size * 0.92 : size * 0.34;
+            const a = (i * Math.PI) / 4 - Math.PI / 2;
+            if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+            else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+          }
+          ctx.closePath();
+          ctx.fill();
+          break;
+        }
+        case "prism": {
+          ctx.beginPath();
+          ctx.moveTo(0, -size * 0.85);
+          ctx.lineTo(size * 0.78, size * 0.65);
+          ctx.lineTo(-size * 0.78, size * 0.65);
+          ctx.closePath();
+          ctx.fill();
+          break;
+        }
+        case "cloud": {
+          ctx.beginPath();
+          ctx.arc(-size * 0.38, size * 0.15, size * 0.36, 0, Math.PI * 2);
+          ctx.arc(size * 0.38, size * 0.15, size * 0.34, 0, Math.PI * 2);
+          ctx.arc(0, -size * 0.12, size * 0.46, 0, Math.PI * 2);
+          ctx.fillRect(-size * 0.42, size * 0.05, size * 0.84, size * 0.44);
+          ctx.fill();
+          break;
+        }
+        case "feather": {
+          ctx.rotate(0.45);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, size * 0.38, size * 0.88, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#ffffffb8";
+          ctx.lineWidth = Math.max(1.2, size * 0.12);
+          ctx.beginPath();
+          ctx.moveTo(0, size * 0.92);
+          ctx.lineTo(0, -size * 0.7);
+          ctx.stroke();
+          break;
+        }
+        case "flower": {
+          for (let i = 0; i < 5; i++) {
+            const a = (i * Math.PI * 2) / 5 - Math.PI / 2;
+            ctx.beginPath();
+            ctx.arc(Math.cos(a) * size * 0.45, Math.sin(a) * size * 0.45, size * 0.32, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.fillStyle = "#ffe882";
+          ctx.beginPath();
+          ctx.arc(0, 0, size * 0.28, 0, Math.PI * 2);
+          ctx.fill();
+          break;
+        }
+        case "shield": {
+          ctx.beginPath();
+          ctx.moveTo(-size * 0.68, -size * 0.65);
+          ctx.lineTo(size * 0.68, -size * 0.65);
+          ctx.lineTo(size * 0.62, size * 0.1);
+          ctx.quadraticCurveTo(0, size * 0.92, 0, size * 0.92);
+          ctx.quadraticCurveTo(0, size * 0.92, -size * 0.62, size * 0.1);
+          ctx.closePath();
+          ctx.fill();
+          break;
+        }
+        case "sun": {
+          ctx.beginPath();
+          ctx.arc(0, 0, size * 0.48, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.lineWidth = Math.max(1.6, size * 0.16);
+          for (let i = 0; i < 8; i++) {
+            const a = (i * Math.PI) / 4;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(a) * size * 0.62, Math.sin(a) * size * 0.62);
+            ctx.lineTo(Math.cos(a) * size * 0.92, Math.sin(a) * size * 0.92);
+            ctx.stroke();
+          }
+          break;
+        }
+        case "moon": {
+          ctx.beginPath();
+          ctx.arc(0, 0, size * 0.72, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalCompositeOperation = "destination-out";
+          ctx.beginPath();
+          ctx.arc(size * 0.34, -size * 0.18, size * 0.58, 0, Math.PI * 2);
+          ctx.fill();
+          break;
+        }
+      }
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // WORLD RENDERING
+    // =========================================================================
+    function roundedRect(x, y, w, h, r, fill, stroke, lw = 1.5) {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+    }
+
+    function drawBackground(lvl, camX) {
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, lvl.skyTop);
+      grad.addColorStop(0.65, lvl.skyMid);
+      grad.addColorStop(1, lvl.skyBot);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      if (lvl.theme === "meadow") {
+        ctx.fillStyle = "#ffe89a";
+        ctx.beginPath(); ctx.arc(790, 96, 38, 0, Math.PI * 2); ctx.fill();
+        drawParallaxCloud(150 - (camX * 0.12) % 1100, 95, 1);
+        drawParallaxCloud(550 - (camX * 0.12) % 1100, 138, 0.75);
+        drawParallaxCloud(940 - (camX * 0.12) % 1100, 88, 0.85);
+        drawWaveHill(camX * 0.18, 315, 26, "#a6d6a3");
+        drawWaveHill(camX * 0.32, 365, 18, "#8cc692");
+      } else if (lvl.theme === "mill") {
+        ctx.fillStyle = "#fff1c7";
+        ctx.beginPath(); ctx.arc(770, 105, 42, 0, Math.PI * 2); ctx.fill();
+        drawWaveHill(camX * 0.16, 325, 22, "#d8bc98");
+        // Distant mill silhouettes
+        for (let i = 0; i < 3; i++) {
+          const mx = ((i * 410 - camX * 0.22) % 1250 + 1250) % 1250 - 80;
+          ctx.fillStyle = "#c4a380";
+          ctx.fillRect(mx, 250, 74, 200);
+          ctx.beginPath();
+          ctx.moveTo(mx - 10, 250);
+          ctx.lineTo(mx + 37, 208);
+          ctx.lineTo(mx + 84, 250);
+          ctx.closePath();
+          ctx.fill();
+        }
+        drawWaveHill(camX * 0.30, 382, 14, "#b89572");
+      } else if (lvl.theme === "caves") {
+        // Twinkling background crystal sparkles & stalactites
+        for (let i = 0; i < 16; i++) {
+          const sx = ((i * 97 - camX * 0.15) % 1100 + 1100) % 1100 - 40;
+          const sy = 50 + (i * 53) % 240;
+          ctx.fillStyle = i % 2 === 0 ? "#8ef0f744" : "#ceb8ff44";
+          ctx.beginPath(); ctx.arc(sx, sy, 2.5 + (i % 2), 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = "#191736";
+        for (let i = 0; i < 12; i++) {
+          const tx = ((i * 115 - camX * 0.2) % 1200 + 1200) % 1200 - 50;
+          const th = 55 + (i % 4) * 26;
+          ctx.beginPath();
+          ctx.moveTo(tx, 0); ctx.lineTo(tx + 44, 0); ctx.lineTo(tx + 22, th);
+          ctx.closePath(); ctx.fill();
+        }
+        drawWaveHill(camX * 0.22, 355, 24, "#24204a");
+      } else if (lvl.theme === "sky") {
+        ctx.fillStyle = "#fff8d6";
+        ctx.beginPath(); ctx.arc(810, 92, 36, 0, Math.PI * 2); ctx.fill();
+        drawParallaxCloud(130 - (camX * 0.10) % 1100, 96, 1.1);
+        drawParallaxCloud(480 - (camX * 0.10) % 1100, 152, 0.85);
+        drawParallaxCloud(860 - (camX * 0.10) % 1100, 110, 0.95);
+        // Fluffy sea of clouds near bottom
+        ctx.fillStyle = "#ffffffb8";
+        for (let i = 0; i < 10; i++) {
+          const cx = ((i * 140 - camX * 0.24) % 1300 + 1300) % 1300 - 100;
+          ctx.beginPath(); ctx.arc(cx, 515, 72, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (lvl.theme === "citadel") {
+        const sunGrad = ctx.createRadialGradient(740, 260, 10, 740, 260, 130);
+        sunGrad.addColorStop(0, "#fff2a8");
+        sunGrad.addColorStop(0.5, "#ffd07888");
+        sunGrad.addColorStop(1, "#ffd07800");
+        ctx.fillStyle = sunGrad;
+        ctx.beginPath(); ctx.arc(740, 260, 130, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ffe58c";
+        ctx.beginPath(); ctx.arc(740, 260, 44, 0, Math.PI * 2); ctx.fill();
+        // Distant citadel towers
+        for (let i = 0; i < 5; i++) {
+          const tx = ((i * 260 - camX * 0.2) % 1280 + 1280) % 1280 - 80;
+          ctx.fillStyle = "#6c486888";
+          ctx.fillRect(tx, 210 + (i % 2) * 35, 64, 240);
+          ctx.fillRect(tx - 6, 200 + (i % 2) * 35, 16, 14);
+          ctx.fillRect(tx + 24, 200 + (i % 2) * 35, 16, 14);
+          ctx.fillRect(tx + 54, 200 + (i % 2) * 35, 16, 14);
+        }
+        drawWaveHill(camX * 0.28, 372, 16, "#85525f88");
+      }
+    }
+
+    function drawParallaxCloud(x, y, scale) {
+      const wrapped = ((x % 1160) + 1160) % 1160 - 100;
+      ctx.save();
+      ctx.translate(wrapped, y);
+      ctx.scale(scale, scale);
+      ctx.fillStyle = "#ffffffb5";
+      ctx.beginPath();
+      ctx.ellipse(0, 8, 42, 13, 0, 0, Math.PI * 2);
+      ctx.ellipse(-18, 2, 18, 15, 0, 0, Math.PI * 2);
+      ctx.ellipse(2, -4, 22, 20, 0, 0, Math.PI * 2);
+      ctx.ellipse(22, 3, 17, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawWaveHill(offset, baseY, amp, color) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(0, baseY);
+      for (let x = 0; x <= W + 60; x += 60) {
+        const y = baseY + Math.sin((x + offset) * 0.013) * amp;
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(W, H);
+      ctx.lineTo(0, H);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawDecor(phase, lvl) {
+      if (!phase.decor) return;
+      for (const d of phase.decor) {
+        if (d.type === "hollowTree") {
+          // Foliage & Giant Bark Trunk
+          ctx.fillStyle = "#6ca460";
+          for (let i = 0; i < 7; i++) {
+            ctx.beginPath();
+            ctx.ellipse(d.x + 12 + i * 52, 85 + Math.sin(i * 1.6) * 20, 56, 48, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          const trunkGrad = ctx.createLinearGradient(d.x, 0, d.x + d.w, 0);
+          trunkGrad.addColorStop(0, "#6c422c");
+          trunkGrad.addColorStop(0.45, "#a1663f");
+          trunkGrad.addColorStop(1, "#6b412a");
+          ctx.fillStyle = trunkGrad;
+          ctx.fillRect(d.x, d.y, d.w, d.h);
+          // Hollow dark tunnel interior
+          ctx.fillStyle = "#3f2e25";
+          ctx.beginPath();
+          ctx.roundRect(d.x + 30, 338, d.w - 30, 110, [24, 0, 0, 0]);
+          ctx.fill();
+          ctx.fillStyle = "#c2874e";
+          ctx.fillRect(d.x + 36, 442, d.w - 36, 6);
+        } else if (d.type === "glowWall") {
+          roundedRect(d.x, d.y, d.w, d.h, 16, "#2c2854cc", "#574e96", 2);
+          ctx.fillStyle = "#3c3570";
+          ctx.fillRect(d.x + 18, d.y + 18, d.w - 36, d.h - 36);
+        }
+      }
+    }
+
+    function drawGrounds(phase, lvl) {
+      const palettes = {
+        meadow:  { body: "#74b362", top: "#a6db76", detail: "#5c9752" },
+        mill:    { body: "#8c7258", top: "#bd9c74", detail: "#705944" },
+        caves:   { body: "#353161", top: "#5c5799", detail: "#262247" },
+        sky:     { body: "#62a85f", top: "#9be077", detail: "#9e774f" },
+        citadel: { body: "#a66c53", top: "#d99d73", detail: "#82503c" }
+      };
+      const pal = palettes[lvl.theme];
+
+      for (const g of phase.grounds) {
+        if (lvl.theme === "sky") {
+          // Floating sky island terrace
+          ctx.fillStyle = "#8f6948";
+          ctx.beginPath();
+          ctx.roundRect(g.x, g.y, g.w, 68, [8, 8, 28, 28]);
+          ctx.fill();
+          ctx.fillStyle = pal.top;
+          ctx.beginPath();
+          ctx.roundRect(g.x - 2, g.y, g.w + 4, 15, 7);
+          ctx.fill();
+          // Hanging sky vines
+          ctx.strokeStyle = "#62b56e";
+          ctx.lineWidth = 3;
+          for (let vx = g.x + 40; vx < g.x + g.w - 30; vx += 140) {
+            ctx.beginPath();
+            ctx.moveTo(vx, g.y + 66);
+            ctx.quadraticCurveTo(vx + 6, g.y + 84, vx - 2, g.y + 100);
+            ctx.stroke();
+          }
+        } else {
+          ctx.fillStyle = pal.body;
+          ctx.fillRect(g.x, g.y, g.w, H - g.y + 20);
+          ctx.fillStyle = pal.top;
+          ctx.fillRect(g.x, g.y, g.w, 10);
+          ctx.fillStyle = pal.detail;
+          for (let dx = g.x + 22; dx < g.x + g.w - 24; dx += 76) {
+            ctx.fillRect(dx, g.y + 26, 22, 4);
+            ctx.fillRect(dx + 34, g.y + 46, 14, 3);
+          }
+        }
+      }
+
+      // If Level 2 gap has water stream below
+      if (lvl.theme === "mill" && phase.grounds.length > 1) {
+        ctx.fillStyle = "#5aa4b8bb";
+        ctx.fillRect(0, H - 36, phase.worldWidth, 36);
+        ctx.fillStyle = "#b8eef788";
+        for (let wx = 20; wx < phase.worldWidth; wx += 90) {
+          ctx.fillRect(wx + Math.sin(elapsed * 2 + wx) * 8, H - 28, 36, 3);
+        }
+      }
+    }
+
+    function drawRamps(phase) {
+      for (const r of phase.ramps) {
+        ctx.save();
+        if (r.style === "crystalTunnelRamp") {
+          // Cavern roof above rising tunnel
+          ctx.fillStyle = "#201c45cc";
+          ctx.beginPath();
+          ctx.moveTo(r.x1, r.y1 - 125);
+          ctx.lineTo(r.x2, r.y2 - 125);
+          ctx.lineTo(r.x2, r.y2 - 175);
+          ctx.lineTo(r.x1, r.y1 - 175);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.fillStyle = r.style === "grassRamp" ? "#6eb55c" : (r.style === "sandstoneRamp" ? "#b37658" : "#443f7a");
+        ctx.beginPath();
+        ctx.moveTo(r.x1, r.y1);
+        const steps = 14;
+        for (let i = 1; i <= steps; i++) {
+          const x = r.x1 + ((r.x2 - r.x1) * i) / steps;
+          ctx.lineTo(x, getRampSurfaceY(r, x));
+        }
+        ctx.lineTo(r.x2, GY + 20);
+        ctx.lineTo(r.x1, GY + 20);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = r.style === "grassRamp" ? "#a8e075" : (r.style === "sandstoneRamp" ? "#e8ae80" : "#7670bd");
+        ctx.lineWidth = 7;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(r.x1, r.y1 + 2);
+        for (let i = 1; i <= steps; i++) {
+          const x = r.x1 + ((r.x2 - r.x1) * i) / steps;
+          ctx.lineTo(x, getRampSurfaceY(r, x) + 2);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function drawSolids(phase) {
+      for (const s of phase.solids) {
+        const active = isEntryActive(s);
+        if (s.style === "hedge") {
+          roundedRect(s.x, s.y, s.w, s.h, 10, "#4f8d50", "#356638", 2);
+          ctx.fillStyle = "#74b868";
+          for (let hy = s.y + 18; hy < s.y + s.h - 20; hy += 36) {
+            ctx.beginPath(); ctx.arc(s.x + s.w / 2, hy, 16, 0, Math.PI * 2); ctx.fill();
+          }
+        } else if (s.style === "cavernRock") {
+          roundedRect(s.x, s.y, s.w, s.h, 6, "#2c2854", "#4b4585", 2);
+        } else if (s.style === "skyPillar") {
+          roundedRect(s.x, s.y, s.w, s.h, 8, "#d4e3f2", "#8ca8c7", 2);
+        } else if (s.style === "citadelWall") {
+          roundedRect(s.x, s.y, s.w, s.h, 4, "#9c624d", "#6e4032", 2);
+          ctx.fillStyle = "#c98b6b";
+          ctx.fillRect(s.x + 4, s.y + 6, s.w - 8, 8);
+        } else if (s.style === "treeBark") {
+          ctx.fillStyle = "#6c422c";
+          ctx.fillRect(s.x, s.y, s.w, s.h);
+        } else if (s.style === "treeCanopy") {
+          // Drawn by decor
+        } else {
+          // Switch-controlled gates / doors / drawbridge leaf
+          const th = SWITCH_THEMES[s.theme] || SWITCH_THEMES.leaf;
+          // Arch frame
+          ctx.strokeStyle = "#7a634d";
+          ctx.lineWidth = 6;
+          ctx.strokeRect(s.x - 3, s.y - 3, s.w + 6, s.h + 3);
+          if (active) {
+            // Closed barrier with matching color + symbol badge
+            roundedRect(s.x, s.y, s.w, s.h, 5, th.color, th.dark, 2);
+            ctx.fillStyle = th.fill;
+            ctx.fillRect(s.x + 5, s.y + 10, s.w - 10, 5);
+            ctx.fillRect(s.x + 5, s.y + s.h - 15, s.w - 10, 5);
+            roundedRect(s.x + s.w / 2 - 13, s.y + s.h / 2 - 13, 26, 26, 7, "#fffdf2", th.dark, 1.5);
+            drawSymbol(s.theme, s.x + s.w / 2, s.y + s.h / 2, 9, th.color);
+          } else {
+            // Open archway + glowing symbol + sparkles
+            ctx.strokeStyle = th.color;
+            ctx.lineWidth = 3;
+            ctx.setLineDash([5, 5]);
+            ctx.strokeRect(s.x + 2, s.y + 2, s.w - 4, s.h - 4);
+            ctx.setLineDash([]);
+            drawSymbol(s.theme, s.x + s.w / 2, s.y + 20, 8, th.color);
+            ctx.fillStyle = th.fill;
+            for (let i = 0; i < 3; i++) {
+              ctx.globalAlpha = 0.45 + Math.sin(elapsed * 4 + i * 1.4) * 0.35;
+              ctx.fillRect(s.x + 8 + i * 11, s.y + 40 + (i % 2) * 32, 4, 4);
+            }
+            ctx.globalAlpha = 1;
+          }
+        }
+      }
+    }
+
+    function drawPlatforms(phase) {
+      for (const plat of phase.platforms) {
+        const active = isEntryActive(plat);
+        const th = plat.theme ? SWITCH_THEMES[plat.theme] : null;
+        const y = getPlatformY(plat);
+
+        if (!active && plat.outlineWhenOff) {
+          // Dashed outline showing where switch-controlled bridge/platform/clouds will appear
+          ctx.save();
+          ctx.strokeStyle = th ? th.color : "#88a";
+          ctx.fillStyle = th ? th.fill + "26" : "#ffffff20";
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([7, 6]);
+          ctx.beginPath();
+          ctx.roundRect(plat.x, y, plat.w, plat.h, 8);
+          ctx.fill();
+          ctx.stroke();
+          ctx.setLineDash([]);
+          if (th) {
+            drawSymbol(plat.theme, plat.x + plat.w / 2, y - 12, 8, th.color);
+          }
+          ctx.restore();
+          continue;
+        }
+
+        if (!active && plat.brokenGap) {
+          // Broken bridge gap with dangling ends
+          ctx.strokeStyle = th ? th.color : "#888";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(plat.x + 4, y + 6);
+          ctx.lineTo(plat.x + 26, y + 24);
+          ctx.moveTo(plat.x + plat.w - 4, y + 6);
+          ctx.lineTo(plat.x + plat.w - 28, y + 26);
+          ctx.stroke();
+          if (th) drawSymbol(plat.theme, plat.x + plat.w / 2, y - 12, 8, th.color);
+          continue;
+        }
+
+        // Active platform rendering by style
+        if (plat.style === "cloudPlatform") {
+          ctx.fillStyle = "#ffffffeb";
+          ctx.beginPath();
+          ctx.roundRect(plat.x, y, plat.w, plat.h, 9);
+          ctx.fill();
+          ctx.strokeStyle = th ? th.color : "#348ad6";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        } else if (plat.style === "vineBridge") {
+          roundedRect(plat.x, y, plat.w, plat.h, 7, "#65a858", "#2d6b38", 2);
+          ctx.fillStyle = "#ffa8c6";
+          for (let fx = plat.x + 24; fx < plat.x + plat.w - 16; fx += 44) {
+            ctx.beginPath(); ctx.arc(fx, y + 4, 4, 0, Math.PI * 2); ctx.fill();
+          }
+        } else if (plat.style === "sunBridge") {
+          roundedRect(plat.x, y, plat.w, plat.h, 6, "#f5c249", "#9e5e07", 2);
+        } else if (plat.style === "glowShelf") {
+          roundedRect(plat.x, y, plat.w, plat.h, 7, active ? "#e35ca4" : "#514a85", "#ffbee2", 2);
+        } else if (plat.style === "crystalDeck" || plat.style === "crystalBridge") {
+          roundedRect(plat.x, y, plat.w, plat.h, 6, "#3a407a", "#78d9eb", 2);
+        } else if (plat.style === "sandstone") {
+          roundedRect(plat.x, y, plat.w, plat.h, 5, "#c48462", "#754430", 2);
+        } else if (plat.style === "skyIsland") {
+          roundedRect(plat.x, y + 4, plat.w, plat.h - 4, 8, "#8c6546", "#5e412a", 1.5);
+          roundedRect(plat.x - 2, y, plat.w + 4, 10, 6, "#88d169", "#4f8c47", 1.5);
+        } else if (plat.style === "hilltop") {
+          roundedRect(plat.x, y, plat.w, plat.h, 9, "#6eb55c", "#437a3d", 2);
+          ctx.fillStyle = "#a7df76";
+          ctx.fillRect(plat.x + 4, y + 2, plat.w - 8, 7);
+        } else if (plat.style === "stepStone" || plat.style === "mossStone") {
+          roundedRect(plat.x, y, plat.w, plat.h, 7, active && th ? th.fill : "#9ea89a", th ? th.color : "#5a6b5e", 2);
+        } else {
+          roundedRect(plat.x, y, plat.w, plat.h, 5, "#c7945c", "#704d2c", 2);
+        }
+
+        if (th && active) {
+          drawSymbol(plat.theme, plat.x + plat.w / 2, y - 12, 8, th.color);
+        }
+      }
+    }
+
+    function drawMovers(phase) {
+      for (const m of phase.movers) {
+        const st = moverStates.get(m.id);
+        const th = SWITCH_THEMES[m.theme] || SWITCH_THEMES.gear;
+        const on = !m.reqSwitch || activeSwitches.has(m.reqSwitch);
+
+        if (st.kind === "pingpong") {
+          // Track / rail guide
+          ctx.save();
+          ctx.strokeStyle = on ? th.color + "aa" : "#66777766";
+          ctx.lineWidth = 4;
+          ctx.setLineDash([6, 6]);
+          ctx.beginPath();
+          ctx.moveTo(m.x1 + m.w / 2, m.y1 + m.h / 2);
+          ctx.lineTo(m.x2 + m.w / 2, m.y2 + m.h / 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+
+          // Platform body
+          if (m.style === "kiteFerry") {
+            // Colorful kite hull beneath platform
+            ctx.fillStyle = th.fill;
+            ctx.strokeStyle = th.color;
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(st.x + st.w / 2, st.y + 34);
+            ctx.lineTo(st.x + st.w + 8, st.y + 8);
+            ctx.lineTo(st.x + st.w / 2, st.y - 6);
+            ctx.lineTo(st.x - 8, st.y + 8);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            roundedRect(st.x, st.y, st.w, st.h, 7, th.color, th.dark, 2);
+          } else if (m.style === "cargoCart") {
+            roundedRect(st.x, st.y, st.w, st.h + 10, 6, "#b86b3e", th.dark, 2);
+            ctx.fillStyle = "#4d382d";
+            ctx.beginPath();
+            ctx.arc(st.x + 22, st.y + st.h + 10, 7, 0, Math.PI * 2);
+            ctx.arc(st.x + st.w - 22, st.y + st.h + 10, 7, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (m.style === "crystalColumn") {
+            roundedRect(st.x + 22, st.y + st.h, st.w - 44, 150, 4, "#248c6888", th.fill, 1.5);
+            roundedRect(st.x, st.y, st.w, st.h, 7, th.fill, th.color, 2);
+          } else {
+            roundedRect(st.x, st.y, st.w, st.h, 6, on ? th.fill : "#b0aaa0", th.color, 2);
+          }
+          drawSymbol(m.theme, st.x + st.w / 2, st.y - 11, 8, th.color);
+        } else if (st.kind === "wheel") {
+          // Giant Mill Wheel spokes & rim
+          ctx.save();
+          ctx.strokeStyle = "#6e4e35";
+          ctx.lineWidth = 8;
+          ctx.beginPath();
+          ctx.arc(m.cx, m.cy, m.radius, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = "#916b4a";
+          ctx.lineWidth = 5;
+          for (let i = 0; i < m.count; i++) {
+            const a = st.angle + (i * Math.PI * 2) / m.count;
+            ctx.beginPath();
+            ctx.moveTo(m.cx, m.cy);
+            ctx.lineTo(m.cx + Math.cos(a) * m.radius, m.cy + Math.sin(a) * m.radius);
+            ctx.stroke();
+          }
+          ctx.fillStyle = th.color;
+          ctx.beginPath(); ctx.arc(m.cx, m.cy, 20, 0, Math.PI * 2); ctx.fill();
+          drawSymbol(m.theme, m.cx, m.cy, 11, th.glow);
+          ctx.restore();
+
+          for (const p of st.paddles) {
+            roundedRect(p.x, p.y, p.w, p.h, 5, on ? th.fill : "#b5b0a8", th.color, 2);
+          }
+        }
+      }
+    }
+
+    function drawLadders(phase) {
+      for (const lad of phase.ladders) {
+        ctx.strokeStyle = "#8a5a36";
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(lad.x + 4, lad.y);
+        ctx.lineTo(lad.x + 4, lad.y + lad.h);
+        ctx.moveTo(lad.x + lad.w - 4, lad.y);
+        ctx.lineTo(lad.x + lad.w - 4, lad.y + lad.h);
+        ctx.stroke();
+        ctx.lineWidth = 3.5;
+        for (let ry = lad.y + 14; ry < lad.y + lad.h - 4; ry += 20) {
+          ctx.beginPath();
+          ctx.moveTo(lad.x + 4, ry);
+          ctx.lineTo(lad.x + lad.w - 4, ry);
+          ctx.stroke();
+        }
+      }
+    }
+
+    function drawWindZones(phase) {
+      for (const wz of phase.windZones) {
+        const on = isEntryActive(wz);
+        const th = SWITCH_THEMES[wz.theme] || SWITCH_THEMES.feather;
+        if (!on) {
+          ctx.strokeStyle = th.color + "55";
+          ctx.setLineDash([5, 6]);
+          ctx.strokeRect(wz.x, wz.y, wz.w, wz.h);
+          ctx.setLineDash([]);
+          continue;
+        }
+        const g = ctx.createLinearGradient(0, wz.y + wz.h, 0, wz.y);
+        g.addColorStop(0, th.fill + "44");
+        g.addColorStop(1, th.fill + "05");
+        ctx.fillStyle = g;
+        ctx.fillRect(wz.x, wz.y, wz.w, wz.h);
+
+        ctx.strokeStyle = "#ffffffb5";
+        ctx.lineWidth = 2.5;
+        for (let i = 0; i < 4; i++) {
+          const sx = wz.x + 18 + i * ((wz.w - 36) / 3);
+          const sy = wz.y + wz.h - ((elapsed * 130 + i * 70) % wz.h);
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(sx, Math.max(wz.y, sy - 34));
+          ctx.stroke();
+        }
+        drawSymbol(wz.theme, wz.x + wz.w / 2, wz.y + 22, 10, th.color);
+      }
+    }
+
+    function drawSwitches(phase) {
+      for (const sw of phase.switches) {
+        const on = activeSwitches.has(sw.id);
+        const th = SWITCH_THEMES[sw.theme] || SWITCH_THEMES.leaf;
+        const bob = on ? 2 : Math.sin(elapsed * 3.2) * 2;
+
+        // Base plate
+        ctx.fillStyle = th.dark;
+        ctx.fillRect(sw.x - 24, sw.y - 7, 48, 7);
+
+        // Button pad
+        roundedRect(sw.x - 20, sw.y - 19 + bob, 40, 14, 7, on ? th.color : th.fill, th.dark, 2);
+
+        // Symbol badge
+        ctx.fillStyle = th.color;
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y - 13 + bob, 9, 0, Math.PI * 2);
+        ctx.fill();
+        drawSymbol(sw.theme, sw.x, sw.y - 13 + bob, 6.5, th.glow);
+
+        // Label tag
+        roundedRect(sw.x - 36, sw.y - 54 + bob, 72, 22, 8, "#fffef4", th.color, 1.5);
+        ctx.fillStyle = th.dark;
+        ctx.font = "800 10px Trebuchet MS, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(on ? "ON" : th.label, sw.x, sw.y - 39 + bob);
+      }
+    }
+
+    function drawExitGoal(phase) {
+      const ex = phase.exit;
+      if (ex.kind === "bell") {
+        // Golden/Mill Bell Arch + Flag
+        ctx.fillStyle = "#70533c";
+        ctx.fillRect(ex.x - 26, ex.y - 86, 6, 86);
+        ctx.fillRect(ex.x + 20, ex.y - 86, 6, 86);
+        ctx.fillRect(ex.x - 30, ex.y - 90, 60, 10);
+        // Bell
+        const swing = phaseState === "clearing" ? Math.sin(elapsed * 22) * 0.25 : Math.sin(elapsed * 2) * 0.04;
+        ctx.save();
+        ctx.translate(ex.x, ex.y - 80);
+        ctx.rotate(swing);
+        ctx.fillStyle = "#f5c43d";
+        ctx.strokeStyle = "#94640b";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-18, 34);
+        ctx.quadraticCurveTo(-14, 0, 0, 0);
+        ctx.quadraticCurveTo(14, 0, 18, 34);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#94640b";
+        ctx.beginPath(); ctx.arc(0, 38, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        roundedRect(ex.x - 36, ex.y - 122, 72, 22, 7, "#fffef0", "#d4b46a", 1.5);
+        ctx.fillStyle = "#7a5311";
+        ctx.font = "800 11px Trebuchet MS, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("RING BELL", ex.x, ex.y - 107);
+      } else {
+        ctx.fillStyle = "#6e5642";
+        ctx.fillRect(ex.x - 2, ex.y - 68, 5, 68);
+        ctx.fillStyle = "#faf5df";
+        ctx.fillRect(ex.x - 7, ex.y - 72, 15, 7);
+
+        const wave = Math.sin(elapsed * 4) * 2.5;
+        ctx.fillStyle = "#ef6c62";
+        ctx.beginPath();
+        ctx.moveTo(ex.x + 3, ex.y - 67);
+        ctx.lineTo(ex.x + 45, ex.y - 55 + wave);
+        ctx.lineTo(ex.x + 3, ex.y - 42);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = "#fff5db";
+        ctx.beginPath(); ctx.arc(ex.x + 17, ex.y - 55 + wave * 0.4, 3, 0, Math.PI * 2); ctx.fill();
+
+        roundedRect(ex.x - 32, ex.y - 106, 64, 22, 7, "#fffef2", "#cfcbb0", 1.5);
+        ctx.fillStyle = "#486353";
+        ctx.font = "800 11px Trebuchet MS, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("EXIT", ex.x, ex.y - 91);
+      }
+    }
+
+    function drawPlayer() {
+      const moving = Math.abs(player.vx) > 5;
+      const step = player.grounded && moving ? Math.sin(elapsed * 18) * 3 : 0;
+
+      ctx.save();
+      ctx.translate(player.x + player.w / 2, player.y + player.h / 2);
+      if (player.facing < 0) ctx.scale(-1, 1);
+      ctx.translate(-player.w / 2, -player.h / 2);
+
+      // Shadow when grounded
+      if (player.grounded) {
+        ctx.fillStyle = "#1d2e2533";
+        ctx.beginPath();
+        ctx.ellipse(player.w / 2, player.h + 2, 14, 3.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Tunic
+      ctx.fillStyle = "#466e46";
+      ctx.beginPath();
+      ctx.ellipse(14, 26, 10.5, 13, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Scarf / cape accent
+      ctx.fillStyle = "#eb765b";
+      ctx.beginPath();
+      ctx.roundRect(4, 16, 17, 5, 3);
+      ctx.fill();
+
+      // Head
+      ctx.fillStyle = "#f2c99a";
+      ctx.beginPath();
+      ctx.arc(15, 11, 9.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cap
+      ctx.fillStyle = "#36593b";
+      ctx.beginPath();
+      ctx.moveTo(6, 6);
+      ctx.quadraticCurveTo(13, -3, 23, 5);
+      ctx.lineTo(25, 9);
+      ctx.lineTo(6, 9);
+      ctx.closePath();
+      ctx.fill();
+
+      // Eye
+      ctx.fillStyle = "#2b3d2d";
+      ctx.beginPath();
+      ctx.arc(19, 11, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Legs & boots
+      ctx.strokeStyle = "#d99b72";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(9, 36);
+      ctx.lineTo(7 + step, 41);
+      ctx.moveTo(19, 36);
+      ctx.lineTo(21 - step, 41);
+      ctx.stroke();
+
+      ctx.fillStyle = "#f4e1ad";
+      ctx.fillRect(4 + step, 39.5, 7, 3);
+      ctx.fillRect(18 - step, 39.5, 7, 3);
+      ctx.restore();
+    }
+
+    function renderWorld(phase, lvl, camX, isPreview) {
+      drawBackground(lvl, camX);
+      ctx.save();
+      ctx.translate(-camX, 0);
+      drawDecor(phase, lvl);
+      drawGrounds(phase, lvl);
+      drawRamps(phase);
+      drawPlatforms(phase);
+      drawWindZones(phase);
+      drawLadders(phase);
+      drawSolids(phase);
+      drawMovers(phase);
+      drawExitGoal(phase);
+      drawSwitches(phase);
+      if (!isPreview) drawPlayer();
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // OFFSCREEN LIVE PREVIEW + TOAST + CLEAR BANNER
+    // =========================================================================
+    function drawOffscreenPreview(phase, lvl) {
+      if (!lastPreviewSwitch || phaseState !== "playing") return;
+      const area = lastPreviewSwitch.targetArea;
+      const isOffscreen = area.x < cameraX + 12 || area.x + area.w > cameraX + W - 12;
+      const activatedAt = switchActivatedAt.get(lastPreviewSwitch.id) ?? -99;
+      if (!isOffscreen || elapsed - activatedAt > 7.5) return;
+
+      const th = SWITCH_THEMES[lastPreviewSwitch.theme] || SWITCH_THEMES.leaf;
+      const cardW = 216;
+      const cardH = 136;
+      const cardX = W - cardW - 18;
+      const cardY = 18;
+
+      roundedRect(cardX, cardY, cardW, cardH, 14, "#fffdf2f2", th.color, 2);
+
+      // Header row inside preview card
+      ctx.fillStyle = th.dark;
+      ctx.font = "800 10px Trebuchet MS, sans-serif";
+      ctx.textAlign = "left";
+      const dirArrow = area.x < cameraX ? "← BEHIND YOU" : "BEHIND YOU →";
+      ctx.fillText(dirArrow, cardX + 12, cardY + 18);
+
+      ctx.fillStyle = th.color;
+      ctx.font = "800 11px Trebuchet MS, sans-serif";
+      ctx.fillText(lastPreviewSwitch.previewText, cardX + 12, cardY + 33);
+      drawSymbol(lastPreviewSwitch.theme, cardX + cardW - 22, cardY + 22, 8, th.color);
+
+      // Live miniature camera viewport of the changed scenery
+      const vpX = cardX + 10;
+      const vpY = cardY + 42;
+      const vpW = cardW - 20;
+      const vpH = 84;
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(vpX, vpY, vpW, vpH, 8);
+      ctx.clip();
+
+      const scale = Math.min(vpW / area.w, vpH / area.h);
+      const offsetX = vpX + (vpW - area.w * scale) / 2;
+      const offsetY = vpY + (vpH - area.h * scale) / 2;
+      ctx.fillStyle = lvl.skyMid;
+      ctx.fillRect(vpX, vpY, vpW, vpH);
+
+      ctx.translate(offsetX, offsetY);
+      ctx.scale(scale, scale);
+      ctx.translate(-area.x, -area.y);
+      drawDecor(phase, lvl);
+      drawGrounds(phase, lvl);
+      drawRamps(phase);
+      drawPlatforms(phase);
+      drawWindZones(phase);
+      drawLadders(phase);
+      drawSolids(phase);
+      drawMovers(phase);
+      drawExitGoal(phase);
+      ctx.restore();
+
+      ctx.strokeStyle = th.color + "88";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(vpX, vpY, vpW, vpH, 8);
+      ctx.stroke();
+    }
+
+    function drawToast() {
+      if (!toastData || elapsed > toastData.until || phaseState !== "playing") return;
+      const alpha = Math.min(1, (toastData.until - elapsed) * 2);
+      const th = SWITCH_THEMES[toastData.theme] || SWITCH_THEMES.leaf;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      roundedRect(18, 18, 286, 56, 13, "#fffef4f0", th.color, 2);
+      ctx.fillStyle = th.color;
+      ctx.beginPath(); ctx.arc(46, 46, 15, 0, Math.PI * 2); ctx.fill();
+      drawSymbol(toastData.theme, 46, 46, 8.5, th.glow);
+
+      ctx.fillStyle = th.dark;
+      ctx.textAlign = "left";
+      ctx.font = "800 13px Trebuchet MS, sans-serif";
+      ctx.fillText(toastData.title, 70, 42);
+      ctx.fillStyle = "#5f7568";
+      ctx.font = "700 11px Trebuchet MS, sans-serif";
+      ctx.fillText("Scenery changed behind you!", 70, 58);
+      ctx.restore();
+    }
+
+    function drawClearingBanner(phase) {
+      if (phaseState !== "clearing") return;
+      ctx.fillStyle = "rgba(18, 38, 31, 0.42)";
+      ctx.fillRect(0, 0, W, H);
+      roundedRect(W / 2 - 200, H / 2 - 64, 400, 128, 20, "#fffef4", "#70b87f", 2.5);
+      ctx.fillStyle = "#3f8d58";
+      ctx.beginPath(); ctx.arc(W / 2, H / 2 - 22, 18, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(W / 2 - 7, H / 2 - 22);
+      ctx.lineTo(W / 2 - 1, H / 2 - 16);
+      ctx.lineTo(W / 2 + 8, H / 2 - 28);
+      ctx.stroke();
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#223b2f";
+      ctx.font = "800 21px Trebuchet MS, sans-serif";
+      ctx.fillText(`Phase ${phase.num} Cleared — ${phase.name}!`, W / 2, H / 2 + 20);
+      ctx.fillStyle = "#5f7568";
+      ctx.font = "700 13px Trebuchet MS, sans-serif";
+      ctx.fillText(phaseIndex < PHASES.length - 1 ? "Advancing to next phase..." : "Final Bell Rung!", W / 2, H / 2 + 44);
+    }
+
+    function render() {
+      const phase = currentPhase();
+      const lvl = currentLevel();
+      renderWorld(phase, lvl, cameraX, false);
+      drawOffscreenPreview(phase, lvl);
+      drawToast();
+      drawClearingBanner(phase);
+    }
+
+    // =========================================================================
+    // MAIN LOOP & BOOT
+    // =========================================================================
+    let lastTs = 0;
+    function frame(ts) {
+      const dt = lastTs === 0 ? 0 : Math.min(0.032, Math.max(0, (ts - lastTs) / 1000));
+      lastTs = ts;
+      update(dt);
+      render();
+      requestAnimationFrame(frame);
+    }
+
+    // Expose read-only test hooks if needed for automated verification
+    window.__SWITCH_RUNNER__ = {
+      PHASES, LEVELS, SWITCH_THEMES,
+      getState: () => ({
+        phaseIndex, phaseState, activeSwitches: [...activeSwitches], player: { ...player },
+        movers: Object.fromEntries([...moverStates.entries()].map(([k, v]) => [k, v.kind === "wheel" ? { paddles: v.paddles.map(p => ({ ...p })) } : { x: v.x, y: v.y }]))
+      })
+    };
+
+    loadPhase(0, false);
+    requestAnimationFrame(frame);
+  })();
+  </script>
 </body>
 </html>
