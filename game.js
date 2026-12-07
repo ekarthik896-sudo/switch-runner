@@ -30,6 +30,22 @@
       rampEnd: 1050,
       platformEnd: 1150,
       bridgeY: 322
+    },
+    {
+      name: "Stepping Stones",
+      hint: "Pass all three stones and the switch, then turn back and climb to the high ledge.",
+      startX: 170,
+      switchX: 920,
+      exitX: 210,
+      goalY: 285,
+      ledgeStart: 160,
+      ledgeEnd: 360,
+      flatStoneY: 432,
+      stones: [
+        { x: 260, width: 160, y: 330 },
+        { x: 480, width: 160, y: 370 },
+        { x: 700, width: 160, y: 410 }
+      ]
     }
   ];
   const gate = { x: 328, width: 76, top: 333 };
@@ -134,8 +150,8 @@
     player.y += player.vy * dt;
 
     const footY = player.y + player.height;
-    if (phaseIndex === 1) {
-      const platformY = getBridgeSurfaceY(newCenter);
+    if (phaseIndex === 1 || phaseIndex === 2) {
+      const platformY = getPlatformSurfaceY(newCenter);
       const landedOnPlatform = platformY !== null
         && player.vy >= 0
         && oldFootY <= platformY
@@ -168,8 +184,9 @@
     const targetCamera = Math.max(0, Math.min(worldWidth - W, player.x - W * .45));
     cameraX += (targetCamera - cameraX) * Math.min(1, dt * 7);
     const reachedFlag = newCenter <= phase.exitX + 38;
-    const onBridge = phaseIndex === 0 || player.y + player.height <= phase.bridgeY + 2;
-    if (switchActive && reachedFlag && onBridge) complete = true;
+    const goalY = phase.goalY ?? (phaseIndex === 1 ? phase.bridgeY : groundY);
+    const onGoalSurface = player.y + player.height <= goalY + 2;
+    if (switchActive && reachedFlag && onGoalSurface) complete = true;
   }
 
   function getRampSurfaceY(x) {
@@ -180,12 +197,24 @@
     return groundY + (phase.bridgeY - groundY) * progress;
   }
 
-  function getBridgeSurfaceY(x) {
-    if (phaseIndex !== 1) return null;
+  function getPlatformSurfaceY(x) {
     const phase = currentPhase();
-    if (x >= phase.deckStart && x <= phase.platformEnd) return phase.bridgeY;
-    if (x < phase.bridgeStart || x > phase.bridgeEnd) return null;
-    if (switchActive || x < phase.bridgeGapStart || x > phase.bridgeGapEnd) return phase.bridgeY;
+    if (phaseIndex === 1) {
+      if (x >= phase.deckStart && x <= phase.platformEnd) return phase.bridgeY;
+      if (x < phase.bridgeStart || x > phase.bridgeEnd) return null;
+      if (switchActive || x < phase.bridgeGapStart || x > phase.bridgeGapEnd) return phase.bridgeY;
+    }
+
+    if (phaseIndex === 2) {
+      if (x >= phase.ledgeStart && x <= phase.ledgeEnd) return phase.goalY;
+      for (let i = 0; i < phase.stones.length; i++) {
+        const stone = phase.stones[i];
+        if (x >= stone.x && x <= stone.x + stone.width) {
+          return switchActive ? stone.y : phase.flatStoneY;
+        }
+      }
+    }
+
     return null;
   }
 
@@ -248,6 +277,21 @@
     ctx.lineTo(cx - size * .7, cy - size * .1);
     ctx.quadraticCurveTo(cx, cy - size * 1.1, cx + size * .7, cy - size * .1);
     ctx.lineTo(cx + size * .7, cy + size * .4);
+    ctx.stroke();
+  }
+
+  function drawStairIcon(cx, cy, size, color) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = Math.max(2, size * .24);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(cx - size, cy + size * .6);
+    ctx.lineTo(cx - size * .3, cy + size * .6);
+    ctx.lineTo(cx - size * .3, cy);
+    ctx.lineTo(cx + size * .3, cy);
+    ctx.lineTo(cx + size * .3, cy - size * .6);
+    ctx.lineTo(cx + size, cy - size * .6);
     ctx.stroke();
   }
 
@@ -392,10 +436,38 @@
     }
   }
 
+  function drawStonesCourse() {
+    if (phaseIndex !== 2) return;
+    const phase = currentPhase();
+    const drawStone = (x, y, width, raised) => {
+      ctx.fillStyle = "#647769";
+      ctx.beginPath();
+      ctx.roundRect(x, y, width, 16, 7);
+      ctx.fill();
+      ctx.fillStyle = raised ? "#a99bc9" : "#b2bcae";
+      ctx.beginPath();
+      ctx.roundRect(x + 4, y, width - 8, 7, 5);
+      ctx.fill();
+      ctx.fillStyle = "#d5d9c8";
+      ctx.fillRect(x + 13, y + 9, 20, 2);
+      ctx.fillRect(x + width - 31, y + 11, 12, 2);
+      if (raised) drawStairIcon(x + width / 2, y + 6, 9, "#74649e");
+    };
+
+    ctx.fillStyle = "#66865f";
+    ctx.fillRect(phase.ledgeStart, phase.goalY + 15, phase.ledgeEnd - phase.ledgeStart, 7);
+    drawStone(phase.ledgeStart, phase.goalY, phase.ledgeEnd - phase.ledgeStart, true);
+
+    for (let i = 0; i < phase.stones.length; i++) {
+      const stone = phase.stones[i];
+      drawStone(stone.x, switchActive ? stone.y : phase.flatStoneY, stone.width, switchActive);
+    }
+  }
+
   function drawExitFlag() {
     const phase = currentPhase();
     const x = phase.exitX;
-    const baseY = phaseIndex === 1 ? phase.bridgeY : groundY;
+    const baseY = phaseIndex === 2 ? phase.goalY : (phaseIndex === 1 ? phase.bridgeY : groundY);
     ctx.fillStyle = "#745d47";
     ctx.fillRect(x, baseY - 68, 5, 68);
     ctx.fillStyle = "#faf5df";
@@ -478,22 +550,27 @@
     const x = currentPhase().switchX;
     const bob = Math.sin(elapsed * 3) * 2;
     const bridgeSwitch = phaseIndex === 1;
-    const switchColor = bridgeSwitch ? "#398f88" : "#537f55";
-    const switchGlow = bridgeSwitch ? "#dff9ee" : "#f5ffdc";
+    const stoneSwitch = phaseIndex === 2;
+    const switchColor = bridgeSwitch ? "#398f88" : (stoneSwitch ? "#74649e" : "#537f55");
+    const switchGlow = bridgeSwitch ? "#dff9ee" : (stoneSwitch ? "#f5efff" : "#f5ffdc");
     ctx.fillStyle = switchColor;
     ctx.fillRect(x - 23, groundY - 7, 46, 7);
-    roundedRect(x - 19, groundY - 20 + bob, 38, 15, 7, switchActive ? "#82c9a9" : (bridgeSwitch ? "#8fd1c0" : "#b5d77b"), switchColor);
+    const inactiveColor = bridgeSwitch ? "#8fd1c0" : (stoneSwitch ? "#b6a8d1" : "#b5d77b");
+    roundedRect(x - 19, groundY - 20 + bob, 38, 15, 7, switchActive ? "#82c9a9" : inactiveColor, switchColor);
     ctx.fillStyle = switchColor;
     ctx.beginPath();
     ctx.arc(x, groundY - 13 + bob, 8, 0, Math.PI * 2);
     ctx.fill();
     if (bridgeSwitch) drawBridgeIcon(x, groundY - 13 + bob, 6, switchGlow);
+    else if (stoneSwitch) drawStairIcon(x, groundY - 13 + bob, 6, switchGlow);
     else drawLeaf(x, groundY - 13 + bob, 7, switchGlow);
-    roundedRect(x - 38, groundY - 62 + bob, 76, 24, 8, "#f5ffeb", bridgeSwitch ? "#9dcfc0" : "#b8d7a0");
-    ctx.fillStyle = bridgeSwitch ? "#397f79" : "#47794d";
+    const labelBorder = bridgeSwitch ? "#9dcfc0" : (stoneSwitch ? "#c8bddb" : "#b8d7a0");
+    roundedRect(x - 38, groundY - 62 + bob, 76, 24, 8, "#f5ffeb", labelBorder);
+    ctx.fillStyle = bridgeSwitch ? "#397f79" : (stoneSwitch ? "#66588b" : "#47794d");
     ctx.font = "800 11px Trebuchet MS, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(switchActive ? "ON" : (bridgeSwitch ? "BRIDGE" : "LEAF"), x, groundY - 46 + bob);
+    const label = bridgeSwitch ? "BRIDGE" : (stoneSwitch ? "STEPS" : "LEAF");
+    ctx.fillText(switchActive ? "ON" : label, x, groundY - 46 + bob);
     if (!switchActive) {
       ctx.fillStyle = "#ffffffa6";
       ctx.beginPath();
@@ -562,7 +639,14 @@
     const phase = currentPhase();
     const landmark = phaseIndex === 0
       ? { x: gate.x, width: gate.width }
-      : { x: phase.bridgeStart, width: phase.bridgeEnd - phase.bridgeStart };
+      : (phaseIndex === 1
+        ? { x: phase.bridgeStart, width: phase.bridgeEnd - phase.bridgeStart }
+        : {
+          x: phase.stones[0].x,
+          width: phase.stones[phase.stones.length - 1].x
+            + phase.stones[phase.stones.length - 1].width
+            - phase.stones[0].x
+        });
     const screenX = landmark.x - cameraX;
     const offscreen = screenX < 0 || screenX + landmark.width > W;
     if (!switchActive || !offscreen) return;
@@ -572,12 +656,21 @@
     ctx.textAlign = "left";
     ctx.fillText("BEHIND YOU", W - 219, 41);
     ctx.font = "800 12px Trebuchet MS, sans-serif";
-    ctx.fillStyle = phaseIndex === 1 ? "#397f79" : "#4c8b55";
-    ctx.fillText(phaseIndex === 1 ? "NEW BRIDGE BUILT" : "GARDEN GATE OPEN", W - 219, 62);
+    ctx.fillStyle = phaseIndex === 1 ? "#397f79" : (phaseIndex === 2 ? "#66588b" : "#4c8b55");
+    const previewLabel = phaseIndex === 1
+      ? "NEW BRIDGE BUILT"
+      : (phaseIndex === 2 ? "STEPS RAISED" : "GARDEN GATE OPEN");
+    ctx.fillText(previewLabel, W - 219, 62);
 
     const px = W - 61;
     const py = 37;
-    if (phaseIndex === 1) {
+    if (phaseIndex === 2) {
+      ctx.fillStyle = "#74649e";
+      ctx.fillRect(px - 17, py + 11, 34, 3);
+      ctx.fillRect(px - 8, py + 5, 25, 3);
+      ctx.fillRect(px + 1, py - 1, 16, 3);
+      drawStairIcon(px, py - 3, 10, "#74649e");
+    } else if (phaseIndex === 1) {
       ctx.fillStyle = "#795b3e";
       ctx.fillRect(px - 18, py + 8, 36, 5);
       ctx.fillStyle = "#c89860";
@@ -607,19 +700,26 @@
     ctx.save();
     ctx.globalAlpha = alpha;
     roundedRect(24, 22, 290, 66, 14, "#fffdf1ed", "#d9e7c9");
-    ctx.fillStyle = phaseIndex === 1 ? "#398f88" : "#4d8554";
+    ctx.fillStyle = phaseIndex === 1 ? "#398f88" : (phaseIndex === 2 ? "#74649e" : "#4d8554");
     ctx.beginPath();
     ctx.arc(52, 55, 16, 0, Math.PI * 2);
     ctx.fill();
     if (phaseIndex === 1) drawBridgeIcon(52, 55, 10, "#dff9ee");
+    else if (phaseIndex === 2) drawStairIcon(52, 55, 10, "#f5efff");
     else drawLeaf(52, 55, 10, "#f5ffdc");
     ctx.fillStyle = "#344d3a";
     ctx.textAlign = "left";
     ctx.font = "800 15px Trebuchet MS, sans-serif";
-    ctx.fillText(phaseIndex === 1 ? "Bridge restored behind you!" : "Gate opened behind you!", 78, 51);
+    const toastTitle = phaseIndex === 1
+      ? "Bridge restored behind you!"
+      : (phaseIndex === 2 ? "Stones lifted behind you!" : "Gate opened behind you!");
+    ctx.fillText(toastTitle, 78, 51);
     ctx.fillStyle = "#75836e";
     ctx.font = "12px Trebuchet MS, sans-serif";
-    ctx.fillText(phaseIndex === 1 ? "Climb the ramp, then cross back." : "Turn around and head for the flag.", 78, 70);
+    const toastHint = phaseIndex === 1
+      ? "Climb the ramp, then cross back."
+      : (phaseIndex === 2 ? "Turn back and climb to the ledge." : "Turn around and head for the flag.");
+    ctx.fillText(toastHint, 78, 70);
     ctx.restore();
   }
 
@@ -657,6 +757,7 @@
     ctx.translate(-cameraX, 0);
     drawGround();
     drawBridgeCourse();
+    drawStonesCourse();
     drawExitFlag();
     drawGate();
     drawSwitch();
