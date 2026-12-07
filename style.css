@@ -1,0 +1,151 @@
+:root {
+  color-scheme: light;
+  font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+  background: #e8f4dc;
+  color: #233b32;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  padding: 22px;
+  background:
+    radial-gradient(ellipse at 50% 0%, #fbffed 0, transparent 62%),
+    linear-gradient(160deg, #eef7df, #dcebd0);
+}
+
+.game-shell {
+  width: min(100%, 1040px);
+  overflow: hidden;
+  border: 1px solid #c6d9bb;
+  border-radius: 22px;
+  background: #f8fbf2;
+  box-shadow: 0 22px 65px #45644825, 0 3px 8px #45644812;
+}
+
+.game-header {
+  min-height: 74px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 14px 22px;
+  border-bottom: 1px solid #e1ead9;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-mark {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  color: #fff;
+  background: #43885f;
+  box-shadow: inset 0 -3px 0 #2c6745;
+  font-size: 23px;
+  font-weight: 900;
+}
+
+h1 {
+  margin: 0;
+  font-size: 19px;
+  letter-spacing: -.4px;
+}
+
+.subtitle {
+  margin: 3px 0 0;
+  color: #718478;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+}
+
+.phase-pill {
+  padding: 9px 13px;
+  border: 1px solid #d8e6d1;
+  border-radius: 999px;
+  color: #52705d;
+  background: #eff6e9;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .5px;
+  white-space: nowrap;
+}
+
+.canvas-wrap {
+  position: relative;
+  background: #bce3d6;
+  line-height: 0;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  outline: none;
+}
+
+.game-footer {
+  min-height: 62px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 13px 22px;
+  color: #647a6d;
+  font-size: 13px;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+}
+
+.control {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+kbd {
+  min-width: 24px;
+  padding: 3px 6px;
+  border: 1px solid #d7e1d2;
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  color: #46604f;
+  background: #fff;
+  font: 700 11px "Segoe UI", sans-serif;
+  text-align: center;
+}
+
+.hint {
+  margin: 0;
+  font-size: 12px;
+  text-align: right;
+}
+
+@media (max-width: 620px) {
+  body { padding: 10px; }
+  .game-shell { border-radius: 15px; }
+  .game-header { padding: 11px 13px; }
+  .phase-pill { padding: 7px 9px; font-size: 10px; }
+  .game-footer { align-items: flex-start; flex-direction: column; padding: 12px 14px; gap: 9px; }
+  .hint { text-align: left; }
+  .controls { gap: 7px 10px; }
+}

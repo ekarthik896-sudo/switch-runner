@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Switch Runner — The Garden Gate</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="game-shell">
+    <header class="game-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">↗</div>
+        <div>
+          <h1>Switch Runner</h1>
+          <p class="subtitle">Level 1 · Meadow Path</p>
+        </div>
+      </div>
+      <div class="phase-pill">PHASE 1 · THE GARDEN GATE</div>
+    </header>
+    <div class="canvas-wrap">
+      <canvas id="game" width="960" height="540" aria-label="Switch Runner platform game. Run right past the green leaf switch, then turn around and enter the opened garden gate."></canvas>
+    </div>
+    <footer class="game-footer">
+      <div class="controls" aria-label="Game controls">
+        <span class="control"><kbd>A</kbd><kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd> run</span>
+        <span class="control"><kbd>SPACE</kbd> / <kbd>↑</kbd> jump</span>
+        <span class="control"><kbd>R</kbd> restart</span>
+      </div>
+      <p class="hint">Pass the leaf switch, then turn back through the gate.</p>
+    </footer>
+  </main>
+  <script src="game.js" defer></script>
+</body>
+</html>
