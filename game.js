@@ -46,6 +46,20 @@
         { x: 480, width: 160, y: 370 },
         { x: 700, width: 160, y: 410 }
       ]
+    },
+    {
+      name: "The Hollow Tree",
+      hint: "Pass the sealed trunk, cross the acorn switch, then return through the tunnel to the flag.",
+      startX: 540,
+      switchX: 780,
+      exitX: 260,
+      treeStart: 190,
+      treeEnd: 500,
+      tunnelStart: 220,
+      tunnelEnd: 445,
+      doorX: 435,
+      doorWidth: 30,
+      doorTop: 333
     }
   ];
   const gate = { x: 328, width: 76, top: 333 };
@@ -122,13 +136,14 @@
     player.x += direction * player.speed * dt;
     player.x = Math.max(0, Math.min(worldWidth - player.width, player.x));
 
-    if (phaseIndex === 0 && !switchActive) {
-      const gateLeft = gate.x;
-      const gateRight = gate.x + gate.width;
-      if (previousX + player.width <= gateLeft && player.x + player.width > gateLeft) {
-        player.x = gateLeft - player.width;
-      } else if (previousX >= gateRight && player.x < gateRight) {
-        player.x = gateRight;
+    if ((phaseIndex === 0 || phaseIndex === 3) && !switchActive) {
+      const barrier = phaseIndex === 0
+        ? { left: gate.x, right: gate.x + gate.width }
+        : { left: phase.doorX, right: phase.doorX + phase.doorWidth };
+      if (previousX + player.width <= barrier.left && player.x + player.width > barrier.left) {
+        player.x = barrier.left - player.width;
+      } else if (previousX >= barrier.right && player.x < barrier.right) {
+        player.x = barrier.right;
       }
     }
 
@@ -295,6 +310,33 @@
     ctx.stroke();
   }
 
+  function drawAcornIcon(cx, cy, size, color) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, -size);
+    ctx.lineTo(size * .48, -size * .72);
+    ctx.lineTo(size * .63, -size * .18);
+    ctx.quadraticCurveTo(size * .68, size * .72, 0, size);
+    ctx.quadraticCurveTo(-size * .68, size * .72, -size * .63, -size * .18);
+    ctx.lineTo(-size * .48, -size * .72);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(0, -size * .53, size * .65, size * .28, 0, Math.PI, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#fff4d8";
+    ctx.lineWidth = Math.max(1, size * .09);
+    ctx.beginPath();
+    ctx.moveTo(0, -size * .77);
+    ctx.lineTo(size * .1, -size * 1.08);
+    ctx.moveTo(-size * .28, -size * .22);
+    ctx.lineTo(size * .28, -size * .22);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function drawBackground() {
     const sky = ctx.createLinearGradient(0, 0, 0, H);
     sky.addColorStop(0, "#a9dfd9");
@@ -365,6 +407,101 @@
       ctx.beginPath();
       ctx.arc(x + 1, groundY - 19, 2.4, 0, Math.PI * 2);
       ctx.fill();
+    }
+  }
+
+  function drawTreeScene() {
+    if (phaseIndex !== 3) return;
+    const phase = currentPhase();
+    const trunk = ctx.createLinearGradient(phase.treeStart, 0, phase.treeEnd, 0);
+    trunk.addColorStop(0, "#70462f");
+    trunk.addColorStop(.4, "#a66b42");
+    trunk.addColorStop(1, "#70472f");
+
+    ctx.fillStyle = "#73aa68";
+    for (let i = 0; i < 7; i++) {
+      const x = phase.treeStart + 10 + i * 48;
+      const y = 93 + Math.sin(i * 1.7) * 24;
+      ctx.beginPath();
+      ctx.ellipse(x, y, 56, 49, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = trunk;
+    ctx.beginPath();
+    ctx.moveTo(phase.treeStart + 86, -15);
+    ctx.bezierCurveTo(phase.treeStart + 122, 91, phase.treeStart + 59, 186, phase.treeStart + 78, 286);
+    ctx.bezierCurveTo(phase.treeStart + 85, 353, phase.treeStart + 33, 398, phase.treeStart - 12, groundY);
+    ctx.lineTo(phase.treeEnd + 31, groundY);
+    ctx.bezierCurveTo(phase.treeEnd - 25, 389, phase.treeEnd - 37, 344, phase.treeEnd - 23, 276);
+    ctx.bezierCurveTo(phase.treeEnd - 4, 179, phase.treeEnd - 81, 92, phase.treeEnd - 59, -15);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = "#d2935c88";
+    ctx.lineWidth = 5;
+    for (let i = 0; i < 5; i++) {
+      const x = phase.treeStart + 65 + i * 48;
+      ctx.beginPath();
+      ctx.moveTo(x, 32);
+      ctx.bezierCurveTo(x - 20, 125, x + 17, 211, x - 5, 302);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = "#46362d";
+    ctx.beginPath();
+    ctx.moveTo(phase.tunnelStart, groundY);
+    ctx.lineTo(phase.tunnelStart, phase.doorTop + 43);
+    ctx.quadraticCurveTo(phase.tunnelStart + 6, phase.doorTop, phase.tunnelStart + 48, phase.doorTop);
+    ctx.lineTo(phase.tunnelEnd + 21, phase.doorTop);
+    ctx.quadraticCurveTo(phase.tunnelEnd + 40, phase.doorTop + 5, phase.tunnelEnd + 40, phase.doorTop + 38);
+    ctx.lineTo(phase.tunnelEnd + 40, groundY);
+    ctx.closePath();
+    ctx.fill();
+
+    const tunnelLight = ctx.createLinearGradient(phase.tunnelStart, 0, phase.tunnelEnd + 40, 0);
+    tunnelLight.addColorStop(0, "#594438");
+    tunnelLight.addColorStop(.75, "#755239");
+    tunnelLight.addColorStop(1, "#a36a3c");
+    ctx.fillStyle = tunnelLight;
+    ctx.fillRect(phase.tunnelStart + 6, groundY - 19, phase.tunnelEnd + 34 - phase.tunnelStart, 19);
+    ctx.fillStyle = "#d4995b";
+    ctx.fillRect(phase.tunnelStart + 10, groundY - 5, phase.tunnelEnd + 29 - phase.tunnelStart, 3);
+
+    ctx.strokeStyle = "#c38b54";
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.moveTo(phase.doorX - 11, groundY - 2);
+    ctx.lineTo(phase.doorX - 11, phase.doorTop + 30);
+    ctx.quadraticCurveTo(phase.doorX + phase.doorWidth / 2, phase.doorTop - 15, phase.doorX + phase.doorWidth + 11, phase.doorTop + 30);
+    ctx.lineTo(phase.doorX + phase.doorWidth + 11, groundY - 2);
+    ctx.stroke();
+
+    if (!switchActive) {
+      ctx.fillStyle = "#9c6038";
+      ctx.fillRect(phase.doorX, phase.doorTop + 8, phase.doorWidth, groundY - phase.doorTop - 8);
+      ctx.fillStyle = "#c78950";
+      ctx.fillRect(phase.doorX + 5, phase.doorTop + 14, phase.doorWidth - 10, 5);
+      ctx.fillRect(phase.doorX + 5, phase.doorTop + 39, phase.doorWidth - 10, 5);
+      drawAcornIcon(phase.doorX + phase.doorWidth / 2, phase.doorTop + 66, 11, "#f2c276");
+      ctx.fillStyle = "#593b2b";
+      ctx.fillRect(phase.doorX + 12, phase.doorTop + 91, 6, 3);
+    } else {
+      ctx.strokeStyle = "#d59b57";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(phase.doorX - 1, groundY - 1);
+      ctx.lineTo(phase.doorX - 1, phase.doorTop + 33);
+      ctx.quadraticCurveTo(phase.doorX + phase.doorWidth / 2, phase.doorTop - 14, phase.doorX + phase.doorWidth + 1, phase.doorTop + 33);
+      ctx.lineTo(phase.doorX + phase.doorWidth + 1, groundY - 1);
+      ctx.stroke();
+      drawAcornIcon(phase.doorX + phase.doorWidth / 2, phase.doorTop + 48, 7, "#f2c276");
+      ctx.fillStyle = "#f4d47e";
+      for (let i = 0; i < 4; i++) {
+        ctx.globalAlpha = .5 + Math.sin(elapsed * 4 + i) * .3;
+        ctx.fillRect(phase.doorX - 20 + i * 19, phase.doorTop + 25 + (i % 2) * 42, 3, 3);
+      }
+      ctx.globalAlpha = 1;
     }
   }
 
@@ -551,25 +688,28 @@
     const bob = Math.sin(elapsed * 3) * 2;
     const bridgeSwitch = phaseIndex === 1;
     const stoneSwitch = phaseIndex === 2;
-    const switchColor = bridgeSwitch ? "#398f88" : (stoneSwitch ? "#74649e" : "#537f55");
-    const switchGlow = bridgeSwitch ? "#dff9ee" : (stoneSwitch ? "#f5efff" : "#f5ffdc");
+    const acornSwitch = phaseIndex === 3;
+    const switchColor = bridgeSwitch ? "#398f88" : (stoneSwitch ? "#74649e" : (acornSwitch ? "#a66c3f" : "#537f55"));
+    const switchGlow = bridgeSwitch ? "#dff9ee" : (stoneSwitch ? "#f5efff" : (acornSwitch ? "#fff1cf" : "#f5ffdc"));
     ctx.fillStyle = switchColor;
     ctx.fillRect(x - 23, groundY - 7, 46, 7);
-    const inactiveColor = bridgeSwitch ? "#8fd1c0" : (stoneSwitch ? "#b6a8d1" : "#b5d77b");
-    roundedRect(x - 19, groundY - 20 + bob, 38, 15, 7, switchActive ? "#82c9a9" : inactiveColor, switchColor);
+    const inactiveColor = bridgeSwitch ? "#8fd1c0" : (stoneSwitch ? "#b6a8d1" : (acornSwitch ? "#e7b974" : "#b5d77b"));
+    const activeColor = bridgeSwitch ? "#82c9a9" : (stoneSwitch ? "#b6a8d1" : (acornSwitch ? "#e9ad67" : "#7ebc67"));
+    roundedRect(x - 19, groundY - 20 + bob, 38, 15, 7, switchActive ? activeColor : inactiveColor, switchColor);
     ctx.fillStyle = switchColor;
     ctx.beginPath();
     ctx.arc(x, groundY - 13 + bob, 8, 0, Math.PI * 2);
     ctx.fill();
     if (bridgeSwitch) drawBridgeIcon(x, groundY - 13 + bob, 6, switchGlow);
     else if (stoneSwitch) drawStairIcon(x, groundY - 13 + bob, 6, switchGlow);
+    else if (acornSwitch) drawAcornIcon(x, groundY - 13 + bob, 6, switchGlow);
     else drawLeaf(x, groundY - 13 + bob, 7, switchGlow);
-    const labelBorder = bridgeSwitch ? "#9dcfc0" : (stoneSwitch ? "#c8bddb" : "#b8d7a0");
+    const labelBorder = bridgeSwitch ? "#9dcfc0" : (stoneSwitch ? "#c8bddb" : (acornSwitch ? "#dfc097" : "#b8d7a0"));
     roundedRect(x - 38, groundY - 62 + bob, 76, 24, 8, "#f5ffeb", labelBorder);
-    ctx.fillStyle = bridgeSwitch ? "#397f79" : (stoneSwitch ? "#66588b" : "#47794d");
+    ctx.fillStyle = bridgeSwitch ? "#397f79" : (stoneSwitch ? "#66588b" : (acornSwitch ? "#91572f" : "#47794d"));
     ctx.font = "800 11px Trebuchet MS, sans-serif";
     ctx.textAlign = "center";
-    const label = bridgeSwitch ? "BRIDGE" : (stoneSwitch ? "STEPS" : "LEAF");
+    const label = bridgeSwitch ? "BRIDGE" : (stoneSwitch ? "STEPS" : (acornSwitch ? "ACORN" : "LEAF"));
     ctx.fillText(switchActive ? "ON" : label, x, groundY - 46 + bob);
     if (!switchActive) {
       ctx.fillStyle = "#ffffffa6";
@@ -641,12 +781,14 @@
       ? { x: gate.x, width: gate.width }
       : (phaseIndex === 1
         ? { x: phase.bridgeStart, width: phase.bridgeEnd - phase.bridgeStart }
-        : {
-          x: phase.stones[0].x,
-          width: phase.stones[phase.stones.length - 1].x
-            + phase.stones[phase.stones.length - 1].width
-            - phase.stones[0].x
-        });
+        : (phaseIndex === 2
+          ? {
+            x: phase.stones[0].x,
+            width: phase.stones[phase.stones.length - 1].x
+              + phase.stones[phase.stones.length - 1].width
+              - phase.stones[0].x
+          }
+          : { x: phase.treeStart, width: phase.treeEnd - phase.treeStart }));
     const screenX = landmark.x - cameraX;
     const offscreen = screenX < 0 || screenX + landmark.width > W;
     if (!switchActive || !offscreen) return;
@@ -656,15 +798,25 @@
     ctx.textAlign = "left";
     ctx.fillText("BEHIND YOU", W - 219, 41);
     ctx.font = "800 12px Trebuchet MS, sans-serif";
-    ctx.fillStyle = phaseIndex === 1 ? "#397f79" : (phaseIndex === 2 ? "#66588b" : "#4c8b55");
+    ctx.fillStyle = phaseIndex === 1 ? "#397f79" : (phaseIndex === 2 ? "#66588b" : (phaseIndex === 3 ? "#91572f" : "#4c8b55"));
     const previewLabel = phaseIndex === 1
       ? "NEW BRIDGE BUILT"
-      : (phaseIndex === 2 ? "STEPS RAISED" : "GARDEN GATE OPEN");
+      : (phaseIndex === 2 ? "STEPS RAISED" : (phaseIndex === 3 ? "TREE TUNNEL OPEN" : "GARDEN GATE OPEN"));
     ctx.fillText(previewLabel, W - 219, 62);
 
     const px = W - 61;
     const py = 37;
-    if (phaseIndex === 2) {
+    if (phaseIndex === 3) {
+      ctx.strokeStyle = "#a66c3f";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(px - 15, py + 18);
+      ctx.lineTo(px - 15, py - 4);
+      ctx.quadraticCurveTo(px, py - 20, px + 15, py - 4);
+      ctx.lineTo(px + 15, py + 18);
+      ctx.stroke();
+      drawAcornIcon(px, py + 3, 7, "#a66c3f");
+    } else if (phaseIndex === 2) {
       ctx.fillStyle = "#74649e";
       ctx.fillRect(px - 17, py + 11, 34, 3);
       ctx.fillRect(px - 8, py + 5, 25, 3);
@@ -700,25 +852,30 @@
     ctx.save();
     ctx.globalAlpha = alpha;
     roundedRect(24, 22, 290, 66, 14, "#fffdf1ed", "#d9e7c9");
-    ctx.fillStyle = phaseIndex === 1 ? "#398f88" : (phaseIndex === 2 ? "#74649e" : "#4d8554");
+    ctx.fillStyle = phaseIndex === 1 ? "#398f88" : (phaseIndex === 2 ? "#74649e" : (phaseIndex === 3 ? "#a66c3f" : "#4d8554"));
     ctx.beginPath();
     ctx.arc(52, 55, 16, 0, Math.PI * 2);
     ctx.fill();
     if (phaseIndex === 1) drawBridgeIcon(52, 55, 10, "#dff9ee");
     else if (phaseIndex === 2) drawStairIcon(52, 55, 10, "#f5efff");
+    else if (phaseIndex === 3) drawAcornIcon(52, 55, 10, "#fff1cf");
     else drawLeaf(52, 55, 10, "#f5ffdc");
     ctx.fillStyle = "#344d3a";
     ctx.textAlign = "left";
     ctx.font = "800 15px Trebuchet MS, sans-serif";
     const toastTitle = phaseIndex === 1
       ? "Bridge restored behind you!"
-      : (phaseIndex === 2 ? "Stones lifted behind you!" : "Gate opened behind you!");
+      : (phaseIndex === 2
+        ? "Stones lifted behind you!"
+        : (phaseIndex === 3 ? "Tree tunnel opened behind you!" : "Gate opened behind you!"));
     ctx.fillText(toastTitle, 78, 51);
     ctx.fillStyle = "#75836e";
     ctx.font = "12px Trebuchet MS, sans-serif";
     const toastHint = phaseIndex === 1
       ? "Climb the ramp, then cross back."
-      : (phaseIndex === 2 ? "Turn back and climb to the ledge." : "Turn around and head for the flag.");
+      : (phaseIndex === 2
+        ? "Turn back and climb to the ledge."
+        : (phaseIndex === 3 ? "Turn back and follow the tunnel." : "Turn around and head for the flag."));
     ctx.fillText(toastHint, 78, 70);
     ctx.restore();
   }
@@ -756,6 +913,7 @@
     ctx.save();
     ctx.translate(-cameraX, 0);
     drawGround();
+    drawTreeScene();
     drawBridgeCourse();
     drawStonesCourse();
     drawExitFlag();
